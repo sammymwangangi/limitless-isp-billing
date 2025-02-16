@@ -10,6 +10,20 @@ class Customer extends Model
 {
     use HasFactory;
 
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::saving(function ($customer) {
+            if (empty($customer->radius_username)) {
+                $customer->radius_username = strtolower(str_replace(' ', '.', $customer->name));
+            }
+            if (empty($customer->radius_password)) {
+                $customer->radius_password = bin2hex(random_bytes(8));
+            }
+        });
+    }
+
     protected $fillable = [
         'name',
         'email',

@@ -24,17 +24,17 @@ class HandleSubscriptionActivation
         try {
             // Update RADIUS database
             DB::connection('radius')->table('radcheck')->updateOrInsert(
-                ['username' => $customer->username],
+                ['username' => $customer->radius_username],
                 [
                     'attribute' => 'Cleartext-Password',
                     'op' => ':=',
-                    'value' => $customer->password
+                    'value' => $customer->radius_password
                 ]
             );
 
             DB::connection('radius')->table('radreply')->updateOrInsert(
                 [
-                    'username' => $customer->username,
+                    'username' => $customer->radius_username,
                     'attribute' => 'WISPr-Bandwidth-Max-Up'
                 ],
                 [
@@ -45,7 +45,7 @@ class HandleSubscriptionActivation
 
             DB::connection('radius')->table('radreply')->updateOrInsert(
                 [
-                    'username' => $customer->username,
+                    'username' => $customer->radius_username,
                     'attribute' => 'WISPr-Bandwidth-Max-Down'
                 ],
                 [

@@ -12,7 +12,11 @@ class MpesaCallbackController extends Controller
     public function handleCallback(Request $request)
     {
         try {
-            Log::info('M-Pesa callback received', $request->all());
+            Log::info('M-Pesa callback received', [
+                'url' => $request->fullUrl(),
+                'headers' => $request->headers->all(),
+                'payload' => $request->all()
+            ]);
 
             $data = $request->all();
             $resultCode = $data['Body']['stkCallback']['ResultCode'] ?? null;
@@ -22,9 +26,18 @@ class MpesaCallbackController extends Controller
                 return response()->json(['message' => 'Invalid callback data'], 400);
             }
 
+            Log::info('Searching for payment with provider_reference', ['requestId' => $requestId]);
+
             $payment = Payment::where('provider', 'mpesa')
                 ->where('provider_reference', $requestId)
                 ->first();
+
+            Log::info('Payment search result', [
+                'found' => $payment ? 'yes' : 'no',
+                'payment_id' => $payment?->id,
+                'subscription_id' => $payment?->subscription_id,
+                'current_status' => $payment?->status
+            ]);
 
             if (!$payment) {
                 return response()->json(['message' => 'Payment not found'], 404);
@@ -32,6 +45,13 @@ class MpesaCallbackController extends Controller
 
             // Update payment status
             $status = $resultCode === 0 ? 'completed' : 'failed';
+            Log::info('Updating payment status', [
+                'payment_id' => $payment->id,
+                'old_status' => $payment->status,
+                'new_status' => $status,
+                'result_code' => $resultCode
+            ]);
+
             $payment->update([
                 'status' => $status,
                 'meta' => array_merge($payment->meta ?? [], ['callback_data' => $data]),
@@ -40,6 +60,13 @@ class MpesaCallbackController extends Controller
             // If payment is completed, activate the subscription
             if ($status === 'completed') {
                 $subscription = $payment->subscription;
+                Log::info('Activating subscription', [
+                    'subscription_id' => $subscription->id,
+                    'old_status' => $subscription->status,
+                    'package' => $subscription->package->name,
+                    'customer' => $subscription->customer->name
+                ]);
+
                 $subscription->update([
                     'status' => 'active',
                     'start_date' => now(),

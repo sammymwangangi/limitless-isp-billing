@@ -34,7 +34,7 @@ class PackageResource extends Resource
                         Forms\Components\TextInput::make('price')
                             ->required()
                             ->numeric()
-                            ->prefix('$'),
+                            ->prefix('Ksh '),
                         Forms\Components\TextInput::make('billing_cycle')
                             ->required(),
                         Forms\Components\Textarea::make('features')
@@ -100,7 +100,7 @@ class PackageResource extends Resource
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('price')
-                    ->money()
+                    ->money('KES')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('billing_cycle')
                     ->searchable(),

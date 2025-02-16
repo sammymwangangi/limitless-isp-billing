@@ -15,13 +15,14 @@ class DataUsageChart extends ChartWidget
     protected function getData(): array
     {
         try {
+            $customer = auth()->user()->customer;
+            if (!$customer) {
+                throw new \Exception('No customer found for user');
+            }
+
             $subscription = Subscription::query()
                 ->where('status', 'active')
-                ->whereHas('customer', function ($query) {
-                    $query->whereHas('users', function ($query) {
-                        $query->where('id', auth()->id());
-                    });
-                })
+                ->where('customer_id', $customer->id)
                 ->with('package')
                 ->first();
         } catch (\Exception $e) {

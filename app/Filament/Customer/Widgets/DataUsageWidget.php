@@ -15,28 +15,49 @@ class DataUsageWidget extends StatsOverviewWidget
     protected function getStats(): array
     {
         try {
+            $user = auth()->user();
+            \Illuminate\Support\Facades\Log::info('DataUsageWidget - User', ['id' => $user->id, 'email' => $user->email]);
+            
+            $customer = $user->customer;
+            \Illuminate\Support\Facades\Log::info('DataUsageWidget - Customer', ['found' => (bool)$customer, 'customer_id' => $customer?->id]);
+            
+            if (!$customer) {
+                throw new \Exception('No customer found for user');
+            }
+
             $subscription = Subscription::query()
                 ->where('status', 'active')
-                ->whereHas('customer', function ($query) {
-                    $query->whereHas('users', function ($query) {
-                        $query->where('id', auth()->id());
-                    });
-                })
+                ->where('customer_id', $customer->id)
                 ->with('package')
                 ->first();
+                
+            \Illuminate\Support\Facades\Log::info('DataUsageWidget - Subscription', [
+                'found' => (bool)$subscription,
+                'subscription_id' => $subscription?->id,
+                'status' => $subscription?->status,
+                'package' => $subscription?->package?->name
+            ]);
         } catch (\Exception $e) {
             return [
-                Stat::make('Data Usage')
+                Stat::make('Data Usage', 'Error')
                     ->description('Unable to fetch usage data')
                     ->color('gray'),
             ];
         }
 
-        if (!$subscription || !$subscription->package->data_cap_mb) {
+        if (!$subscription) {
             return [
                 Stat::make('Current Usage', 'No active subscription')
-                    ->description('or unlimited data plan')
+                    ->description('No active package found')
                     ->color('gray'),
+            ];
+        }
+
+        if (!$subscription->package->data_cap_mb) {
+            return [
+                Stat::make('Current Usage', 'Unlimited')
+                    ->description($subscription->package->name)
+                    ->color('success'),
             ];
         }
 

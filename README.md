@@ -115,11 +115,30 @@ A comprehensive billing system for Internet Service Providers, built with Larave
    AT_SENDER_ID=your_sender_id
    ```
 
-9. Run database migrations:
+9. Run database migrations and seeders:
    ```bash
-   # Automatically accept the migration prompt
+   # Run migrations
    yes | php artisan migrate
+
+   # Run database seeders
+   php artisan db:seed
    ```
+
+   This will:
+   - Create all necessary database tables
+   - Create default roles (super-admin, admin, staff, customer)
+   - Set up permissions for all entities
+   - Create default users with the following credentials:
+     
+     **Admin User:**
+     - Email: admin@example.com
+     - Password: password
+     
+     **Test Customer:**
+     - Email: customer@example.com
+     - Password: password
+     - RADIUS Username: testcustomer
+     - RADIUS Password: testpass123
 
 ## Testing
 
