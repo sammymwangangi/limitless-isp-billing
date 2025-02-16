@@ -99,24 +99,32 @@ return [
 
         'sqlsrv' => [
             'driver' => 'sqlsrv',
-
-        'radius' => [
-            'driver' => 'sqlite',
-            'database' => database_path('radius.sqlite'),
-            'prefix' => '',
-            'foreign_key_constraints' => true,
-        ],
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', 'localhost'),
             'port' => env('DB_PORT', '1433'),
-            'database' => env('DB_DATABASE', 'laravel'),
-            'username' => env('DB_USERNAME', 'root'),
+            'database' => env('DB_DATABASE', 'forge'),
+            'username' => env('DB_USERNAME', 'forge'),
             'password' => env('DB_PASSWORD', ''),
-            'charset' => env('DB_CHARSET', 'utf8'),
+            'charset' => 'utf8',
             'prefix' => '',
             'prefix_indexes' => true,
             // 'encrypt' => env('DB_ENCRYPT', 'yes'),
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
+        ],
+
+        'radius' => [
+            'driver' => env('RADIUS_CONNECTION', 'mysql'),
+            'host' => env('RADIUS_HOST', '127.0.0.1'),
+            'port' => env('RADIUS_PORT', '3306'),
+            'database' => env('RADIUS_DATABASE', 'radius'),
+            'username' => env('RADIUS_USERNAME', 'radius'),
+            'password' => env('RADIUS_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
         ],
 
     ],

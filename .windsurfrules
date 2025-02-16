@@ -12,7 +12,7 @@
     Use printf "input1\ninput2\n" | command
     Example: printf "admin@example.com\npassword\n" | php artisan make:user
 
-Use:
-Laravel 11.31
+5. Use Laravel 11.31
 
-Always check if files exist before creating them.
+6. Always check if files exist before creating them.
+7. Always check if database tables exist before creating it.

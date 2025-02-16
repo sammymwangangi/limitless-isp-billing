@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Http;
+use AfricasTalking\SDK\AfricasTalking;
 use Illuminate\Support\Facades\Log;
 
 class SmsService
@@ -10,35 +10,44 @@ class SmsService
     protected $username;
     protected $apiKey;
     protected $senderId;
-    protected $baseUrl = 'https://api.africastalking.com/version1/messaging';
+    protected $at;
 
     public function __construct()
     {
         $this->username = config('services.africastalking.username');
         $this->apiKey = config('services.africastalking.api_key');
         $this->senderId = config('services.africastalking.sender_id');
+
+        $this->at = new AfricasTalking($this->username, $this->apiKey, [
+            'environment' => 'sandbox'
+        ]);
     }
 
     public function send(string $to, string $message)
     {
         try {
-            $response = Http::withHeaders([
-                'apiKey' => $this->apiKey,
-                'Content-Type' => 'application/x-www-form-urlencoded',
-                'Accept' => 'application/json',
-            ])->asForm()->post($this->baseUrl, [
-                'username' => $this->username,
+            $sms = $this->at->sms();
+            $options = [
                 'to' => $to,
                 'message' => $message,
-                'from' => $this->senderId,
-            ]);
+            ];
 
-            if ($response->successful()) {
-                Log::info("SMS sent successfully to {$to}");
+            // Only add sender ID if not in sandbox mode
+            if ($this->username !== 'sandbox' && $this->senderId) {
+                $options['from'] = $this->senderId;
+            }
+
+            $result = $sms->send($options);
+
+            if ($result['status'] === 'success') {
+                Log::info("SMS sent successfully to {$to}", [
+                    'messageId' => $result['data']->SMSMessageData->Recipients[0]->messageId ?? null,
+                    'cost' => $result['data']->SMSMessageData->Recipients[0]->cost ?? null
+                ]);
                 return true;
             }
 
-            Log::error("Failed to send SMS: " . $response->body());
+            Log::error("Failed to send SMS", ['result' => $result]);
             return false;
         } catch (\Exception $e) {
             Log::error("SMS sending error: " . $e->getMessage());

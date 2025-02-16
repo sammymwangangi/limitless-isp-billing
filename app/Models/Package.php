@@ -21,6 +21,9 @@ class Package extends Model
         'burst_enabled',
         'priority',
         'is_active',
+        'speed_mbps',
+        'bandwidth_limit',
+        'validity_days',
     ];
 
     protected $casts = [
@@ -32,6 +35,9 @@ class Package extends Model
         'burst_enabled' => 'boolean',
         'priority' => 'integer',
         'is_active' => 'boolean',
+        'speed_mbps' => 'integer',
+        'bandwidth_limit' => 'integer',
+        'validity_days' => 'integer',
     ];
 
     public function subscriptions(): HasMany
