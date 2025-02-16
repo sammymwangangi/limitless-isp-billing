@@ -56,42 +56,47 @@ class InvoiceResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('invoice_number')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('customer_id')
-                    ->numeric()
+                    ->label('Invoice #')
+                    ->searchable()
+                    ->copyable(),
+                Tables\Columns\TextColumn::make('customer.name')
+                    ->label('Customer')
+                    ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('subscription_id')
-                    ->numeric()
+                Tables\Columns\TextColumn::make('subscription.package.name')
+                    ->label('Package')
+                    ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('amount')
-                    ->numeric()
+                    ->money('KES')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('tax_amount')
-                    ->numeric()
+                    ->money('KES')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('total_amount')
-                    ->numeric()
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('due_date')
-                    ->date()
+                    ->money('KES')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'paid' => 'success',
+                        'pending' => 'warning',
+                        'overdue' => 'danger',
+                        default => 'gray',
+                    })
                     ->searchable(),
+                Tables\Columns\TextColumn::make('due_date')
+                    ->date()
+                    ->sortable()
+                    ->color(fn ($record): string => 
+                        $record->due_date?->isPast() && $record->status !== 'paid' 
+                            ? 'danger' 
+                            : 'gray'
+                    ),
                 Tables\Columns\TextColumn::make('paid_at')
+                    ->label('Payment Date')
                     ->dateTime()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('deleted_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 //

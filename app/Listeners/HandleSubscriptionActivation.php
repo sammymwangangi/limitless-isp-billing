@@ -54,6 +54,47 @@ class HandleSubscriptionActivation
                 ]
             );
 
+            // Update payment and invoice status
+            $payment = $subscription->payments()->latest()->first();
+            if ($payment) {
+                $payment->update(['status' => 'completed']);
+                
+                // Update invoice
+                $invoice = \App\Models\Invoice::where('subscription_id', $subscription->id)
+                    ->latest()
+                    ->first();
+                if ($invoice) {
+                    $invoice->update([
+                        'status' => 'paid',
+                        'paid_at' => now(),
+                    ]);
+                }
+
+                // Update transaction
+                $transaction = \App\Models\Transaction::where('subscription_id', $subscription->id)
+                    ->where('type', 'payment')
+                    ->latest()
+                    ->first();
+                if ($transaction) {
+                    $transaction->update(['status' => 'completed']);
+                }
+            }
+
+            // Create usage transaction
+            \App\Models\Transaction::create([
+                'customer_id' => $customer->id,
+                'subscription_id' => $subscription->id,
+                'type' => 'subscription',
+                'amount' => $subscription->package->price,
+                'status' => 'completed',
+                'metadata' => [
+                    'package_name' => $package->name,
+                    'validity_days' => $package->validity_days,
+                    'start_date' => $subscription->start_date,
+                    'end_date' => $subscription->end_date,
+                ],
+            ]);
+
             // Send welcome SMS
             $this->smsService->send(
                 $customer->phone,

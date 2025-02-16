@@ -72,8 +72,20 @@ class PaymentService
             if ($response->successful()) {
                 $data = $response->json();
                 
+                // Create invoice record
+                $invoice = \App\Models\Invoice::create([
+                    'customer_id' => $subscription->customer_id,
+                    'subscription_id' => $subscription->id,
+                    'invoice_number' => 'INV-' . now()->format('Ymd') . '-' . str_pad($subscription->id, 4, '0', STR_PAD_LEFT),
+                    'amount' => $amount,
+                    'tax_amount' => $amount * 0.16, // 16% VAT
+                    'total_amount' => $amount * 1.16,
+                    'status' => 'pending',
+                    'due_date' => now()->addDays(7),
+                ]);
+
                 // Create payment record
-                Payment::create([
+                $payment = Payment::create([
                     'customer_id' => $subscription->customer_id,
                     'subscription_id' => $subscription->id,
                     'amount' => $amount,
@@ -81,6 +93,20 @@ class PaymentService
                     'transaction_id' => $data['CheckoutRequestID'] ?? Str::uuid(),
                     'status' => 'pending',
                     'payment_details' => $data,
+                ]);
+
+                // Create transaction record
+                \App\Models\Transaction::create([
+                    'customer_id' => $subscription->customer_id,
+                    'subscription_id' => $subscription->id,
+                    'type' => 'payment',
+                    'amount' => $amount,
+                    'status' => 'pending',
+                    'metadata' => [
+                        'payment_id' => $payment->id,
+                        'invoice_id' => $invoice->id,
+                        'payment_method' => 'mpesa',
+                    ],
                 ]);
 
                 return [
