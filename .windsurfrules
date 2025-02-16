@@ -1,0 +1,18 @@
+1. For Composer root user warnings:
+    Use COMPOSER_ALLOW_SUPERUSER=1 before the composer command
+    Example: COMPOSER_ALLOW_SUPERUSER=1 composer install
+2. For any yes/no prompts:
+    Use yes | command to automatically answer "yes"
+    Use echo "no" | command to automatically answer "no"
+    Example: yes | php artisan migrate
+3. For specific input prompts:
+    Use echo "specific_input" | command
+    Example: echo "admin@example.com" | php artisan make:user
+4. For multiple inputs:
+    Use printf "input1\ninput2\n" | command
+    Example: printf "admin@example.com\npassword\n" | php artisan make:user
+
+Use:
+Laravel 11.31
+
+Always check if files exist before creating them.
