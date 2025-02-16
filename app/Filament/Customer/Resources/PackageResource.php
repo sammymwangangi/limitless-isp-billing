@@ -111,6 +111,9 @@ class PackageResource extends Resource
                     ->button()
                     ->color('primary')
                     ->requiresConfirmation()
+                    ->hidden(function (Package $record) use ($activePackageIds) {
+                        return in_array($record->id, $activePackageIds);
+                    })
                     ->action(function (Package $record) {
                         // Get customer record for the authenticated user
                         $customer = Customer::where('email', Auth::user()->email)->first();

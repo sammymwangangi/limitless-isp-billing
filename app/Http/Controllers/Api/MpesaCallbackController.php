@@ -28,8 +28,8 @@ class MpesaCallbackController extends Controller
 
             Log::info('Searching for payment with provider_reference', ['requestId' => $requestId]);
 
-            $payment = Payment::where('provider', 'mpesa')
-                ->where('provider_reference', $requestId)
+            $payment = Payment::where('payment_method', 'mpesa')
+                ->where('transaction_id', $requestId)
                 ->first();
 
             Log::info('Payment search result', [
@@ -54,7 +54,7 @@ class MpesaCallbackController extends Controller
 
             $payment->update([
                 'status' => $status,
-                'meta' => array_merge($payment->meta ?? [], ['callback_data' => $data]),
+                'payment_details' => array_merge($payment->payment_details ?? [], ['callback_data' => $data]),
             ]);
 
             // If payment is completed, activate the subscription

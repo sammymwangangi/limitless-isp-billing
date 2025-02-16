@@ -10,14 +10,17 @@ return new class extends Migration
     {
         Schema::create('payments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('subscription_id')->constrained()->onDelete('cascade');
+            $table->foreignId('invoice_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('customer_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('subscription_id')->nullable()->constrained()->nullOnDelete();
             $table->decimal('amount', 10, 2);
-            $table->string('reference')->unique();
-            $table->string('provider'); // mpesa, bank_transfer, cash
-            $table->string('provider_reference')->nullable();
+            $table->string('payment_method'); // mpesa, bank, cash
+            $table->string('transaction_id')->unique();
             $table->string('status'); // pending, completed, failed, refunded
-            $table->json('meta')->nullable();
+            $table->json('payment_details')->nullable();
+            $table->timestamp('processed_at')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

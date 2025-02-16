@@ -48,24 +48,46 @@ class PaymentResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('invoice_id')
-                    ->numeric()
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('customer_id')
-                    ->numeric()
-                    ->sortable(),
+                Tables\Columns\TextColumn::make('invoice.invoice_number')
+                    ->label('Invoice Number')
+                    ->searchable()
+                    ->sortable()
+                    ->copyable(),
+                Tables\Columns\TextColumn::make('customer.name')
+                    ->label('Customer')
+                    ->searchable()
+                    ->sortable()
+                    ->description(fn ($record) => $record->customer?->email),
                 Tables\Columns\TextColumn::make('payment_method')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'mpesa' => 'success',
+                        'cash' => 'info',
+                        'bank' => 'warning',
+                        default => 'gray',
+                    })
                     ->searchable(),
                 Tables\Columns\TextColumn::make('transaction_id')
-                    ->searchable(),
+                    ->label('Transaction ID')
+                    ->searchable()
+                    ->copyable(),
                 Tables\Columns\TextColumn::make('amount')
-                    ->numeric()
+                    ->money('KES')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'completed' => 'success',
+                        'pending' => 'warning',
+                        'failed' => 'danger',
+                        default => 'gray',
+                    })
                     ->searchable(),
                 Tables\Columns\TextColumn::make('processed_at')
+                    ->label('Processed At')
                     ->dateTime()
-                    ->sortable(),
+                    ->sortable()
+                    ->description(fn ($record) => $record->processed_at ? $record->processed_at->diffForHumans() : null),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

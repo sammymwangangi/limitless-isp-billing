@@ -8,19 +8,32 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Payment extends Model
 {
     protected $fillable = [
+        'invoice_id',
+        'customer_id',
         'subscription_id',
         'amount',
-        'reference',
-        'provider',
-        'provider_reference',
+        'payment_method',
+        'transaction_id',
         'status',
-        'meta',
+        'payment_details',
+        'processed_at',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
-        'meta' => 'array',
+        'payment_details' => 'array',
+        'processed_at' => 'datetime',
     ];
+
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
 
     public function subscription(): BelongsTo
     {

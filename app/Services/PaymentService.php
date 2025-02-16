@@ -74,13 +74,13 @@ class PaymentService
                 
                 // Create payment record
                 Payment::create([
+                    'customer_id' => $subscription->customer_id,
                     'subscription_id' => $subscription->id,
                     'amount' => $amount,
-                    'reference' => $reference,
-                    'provider' => 'mpesa',
-                    'provider_reference' => $data['CheckoutRequestID'] ?? null,
+                    'payment_method' => 'mpesa',
+                    'transaction_id' => $data['CheckoutRequestID'] ?? Str::uuid(),
                     'status' => 'pending',
-                    'meta' => $data,
+                    'payment_details' => $data,
                 ]);
 
                 return [

@@ -39,7 +39,7 @@ class HandleSubscriptionActivation
                 ],
                 [
                     'op' => ':=',
-                    'value' => $package->upload_speed_kbps
+                    'value' => $package->upload_speed
                 ]
             );
 
@@ -50,7 +50,7 @@ class HandleSubscriptionActivation
                 ],
                 [
                     'op' => ':=',
-                    'value' => $package->download_speed_kbps
+                    'value' => $package->download_speed
                 ]
             );
 
