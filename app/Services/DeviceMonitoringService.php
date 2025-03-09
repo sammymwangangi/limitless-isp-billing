@@ -42,6 +42,77 @@ class DeviceMonitoringService
     /**
      * Get device bandwidth usage
      */
+    /**
+     * Get device status and details
+     */
+    public function getDeviceStatus(Device $device): array
+    {
+        $isOnline = $this->checkDeviceStatus($device);
+        $bandwidth = $this->getDeviceBandwidth($device);
+        
+        return [
+            'status' => $device->status,
+            'is_online' => $isOnline,
+            'bandwidth' => $bandwidth,
+            'last_seen' => $device->last_seen,
+        ];
+    }
+
+    /**
+     * Get device bandwidth usage
+     */
+    /**
+     * Get current bandwidth usage for a device
+     */
+    public function getCurrentBandwidth(Device $device): array
+    {
+        $bandwidth = $this->getDeviceBandwidth($device);
+        return [
+            'download' => $bandwidth['download_speed'] ?? 0,
+            'upload' => $bandwidth['upload_speed'] ?? 0,
+            'total' => ($bandwidth['download_speed'] ?? 0) + ($bandwidth['upload_speed'] ?? 0),
+            'unit' => 'Mbps'
+        ];
+    }
+
+    /**
+     * Get current latency for a device
+     */
+    public function getLatency(Device $device): array
+    {
+        try {
+            $router = $device->router;
+            
+            // Make API request to router to get ping statistics
+            $response = Http::timeout(5)->post("http://{$router->ip_address}:{$router->api_port}/api", [
+                'username' => $router->api_username,
+                'password' => $router->api_password,
+                'command' => '/ping',
+                'address' => $device->ip_address,
+                'count' => 1
+            ]);
+
+            if ($response->successful()) {
+                $result = $response->json();
+                $latency = isset($result[0]['time']) ? (float) $result[0]['time'] : null;
+                
+                return [
+                    'value' => $latency,
+                    'unit' => 'ms',
+                    'status' => $latency !== null ? ($latency < 100 ? 'good' : ($latency < 300 ? 'warning' : 'critical')) : 'unknown'
+                ];
+            }
+
+            return ['value' => null, 'unit' => 'ms', 'status' => 'unknown'];
+        } catch (\Exception $e) {
+            Log::error('Failed to get device latency: ' . $e->getMessage());
+            return ['value' => null, 'unit' => 'ms', 'status' => 'error'];
+        }
+    }
+
+    /**
+     * Get device bandwidth usage
+     */
     public function getDeviceBandwidth(Device $device): array
     {
         try {

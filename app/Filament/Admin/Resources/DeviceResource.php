@@ -110,6 +110,7 @@ class DeviceResource extends Resource
                         'switch' => 'success',
                         'access-point' => 'warning',
                         'cpe' => 'info',
+                        default => 'gray',
                     }),
                 Tables\Columns\TextColumn::make('auth_type')
                     ->badge(),

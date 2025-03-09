@@ -33,7 +33,14 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::Indigo,
                 'secondary' => Color::Slate,
             ])
-            ->brandName('ISP Billing Admin')
+            ->brandName('ISP Billing System')
+            ->navigationGroups([
+                'Client Services',
+                'Communications',
+                'Network Operations',
+                'Financial Management',
+                'System Security',
+            ])
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\\Filament\\Admin\\Resources')
             ->discoverResources(in: app_path('Filament/Resources/Shield'), for: 'App\\Filament\\Resources\\Shield')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
@@ -42,10 +49,10 @@ class AdminPanelProvider extends PanelProvider
                 \App\Filament\Admin\Pages\NetworkTopology::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Admin/Widgets'), for: 'App\\Filament\\Admin\\Widgets')
-            ->widgets([
-                Widgets\AccountWidget::class,
-                Widgets\FilamentInfoWidget::class,
-            ])
+            // ->widgets([
+            //     Widgets\AccountWidget::class,
+            //     Widgets\FilamentInfoWidget::class,
+            // ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

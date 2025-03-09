@@ -12,12 +12,19 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Filament\Support\Enums\FontWeight;
+use Filament\Tables\Columns\Layout\Stack;
+use Filament\Tables\Columns\Layout\Panel;
+use Filament\Tables\Columns\Layout\Grid;
+use Filament\Tables\Columns\Layout\Divider;
 
 class PackageResource extends Resource
 {
     protected static ?string $model = Package::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-queue-list';
+
+    protected static ?string $navigationGroup = 'Client Services';
 
     public static function form(Form $form): Form
     {
@@ -95,49 +102,111 @@ class PackageResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->contentGrid([
+                'md' => 2,
+                'lg' => 3,
+            ])
             ->columns([
-                Tables\Columns\TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('price')
-                    ->money('KES')
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('billing_cycle')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('download_speed')
-                    ->suffix(' Mbps')
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('upload_speed')
-                    ->suffix(' Mbps')
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('data_cap')
-                    ->formatStateUsing(fn ($state) => $state ? number_format($state / 1024, 1) . ' GB' : 'Unlimited')
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('throttle_speed')
-                    ->suffix(' Mbps')
-                    ->sortable(),
-                Tables\Columns\IconColumn::make('burst_enabled')
-                    ->boolean(),
-                Tables\Columns\TextColumn::make('priority')
-                    ->formatStateUsing(fn ($state) => match($state) {
-                        1 => 'Highest',
-                        2 => 'High',
-                        3 => 'Above Normal',
-                        4 => 'Normal',
-                        5 => 'Below Normal',
-                        6 => 'Low',
-                        7 => 'Lower',
-                        8 => 'Lowest',
-                        default => 'Unknown',
-                    }),
-                Tables\Columns\IconColumn::make('is_active')
-                    ->boolean(),
+                Tables\Columns\Layout\Stack::make([
+                    Tables\Columns\Layout\Panel::make([
+                        Tables\Columns\Layout\Stack::make([
+                            Tables\Columns\TextColumn::make('name')
+                                ->size(Tables\Columns\TextColumn\TextColumnSize::Large)
+                                ->weight(FontWeight::Bold)
+                                ->searchable()
+                                ->sortable(),
+                            Tables\Columns\TextColumn::make('description')
+                                ->limit(100),
+                            Tables\Columns\TextColumn::make('price')
+                                ->money('KES')
+                                ->size(Tables\Columns\TextColumn\TextColumnSize::Large)
+                                ->weight(FontWeight::Bold)
+                                ->color('success')
+                                ->sortable(),
+                            Tables\Columns\TextColumn::make('billing_cycle')
+                                ->badge()
+                                ->color('gray'),
+                        ]),
+                    ])->collapsible(false),
+                    
+                    Tables\Columns\Layout\Panel::make([
+                        Tables\Columns\Layout\Grid::make(2)
+                            ->schema([
+                                Tables\Columns\Layout\Stack::make([
+                                    Tables\Columns\TextColumn::make('download_speed')
+                                        ->label('Download')
+                                        ->icon('heroicon-o-arrow-down')
+                                        ->iconColor('danger')
+                                        ->suffix(' Mbps')
+                                        ->alignCenter()
+                                        ->sortable(),
+                                    Tables\Columns\TextColumn::make('upload_speed')
+                                        ->label('Upload')
+                                        ->icon('heroicon-o-arrow-up')
+                                        ->iconColor('success')
+                                        ->suffix(' Mbps')
+                                        ->alignCenter()
+                                        ->sortable(),
+                                ]),
+                                Tables\Columns\Layout\Stack::make([
+                                    Tables\Columns\TextColumn::make('data_cap')
+                                        ->label('Data Limit')
+                                        ->icon('heroicon-o-chart-bar')
+                                        ->iconColor('primary')
+                                        ->description('Monthly Cap')
+                                        ->formatStateUsing(fn ($state) => $state ? number_format($state / 1024, 1) . ' GB' : 'Unlimited')
+                                        ->alignCenter()
+                                        ->sortable(),
+                                    Tables\Columns\TextColumn::make('throttle_speed')
+                                        ->label('Throttled To')
+                                        ->icon('heroicon-o-arrow-trending-down')
+                                        ->iconColor('warning')
+                                        ->description('After Cap')
+                                        ->suffix(' Mbps')
+                                        ->alignCenter()
+                                        ->sortable(),
+                                ]),
+                            ]),
+                    ])->collapsible(false),
+
+                    Tables\Columns\Layout\Panel::make([
+                        Tables\Columns\Layout\Stack::make([
+                            Tables\Columns\Layout\Grid::make(3)
+                                ->schema([
+                                    Tables\Columns\IconColumn::make('burst_enabled')
+                                        ->label('Burst')
+                                        ->boolean()
+                                        ->alignCenter(),
+                                    Tables\Columns\TextColumn::make('priority')
+                                        ->badge()
+                                        ->color('warning')
+                                        ->formatStateUsing(fn ($state) => match($state) {
+                                            1 => 'Highest',
+                                            2 => 'High',
+                                            3 => 'Above Normal',
+                                            4 => 'Normal',
+                                            5 => 'Below Normal',
+                                            6 => 'Low',
+                                            7 => 'Lower',
+                                            8 => 'Lowest',
+                                            default => 'Unknown',
+                                        })
+                                        ->alignCenter(),
+                                    Tables\Columns\IconColumn::make('is_active')
+                                        ->label('Active')
+                                        ->boolean()
+                                        ->alignCenter(),
+                                ]),
+                        ]),
+                    ])->collapsible(false),
+                ]),
             ])
             ->filters([
                 //
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->iconButton(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

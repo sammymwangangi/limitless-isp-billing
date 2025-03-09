@@ -22,13 +22,31 @@ class NetworkTopologyService
      */
     public function getTopologyData(): array
     {
-        $routers = Router::with(['devices', 'ipPools.ipAddresses'])->get();
-        
-        return [
-            'nodes' => $this->buildNodes($routers),
-            'links' => $this->buildLinks($routers),
-            'stats' => $this->getNetworkStats($routers),
-        ];
+        try {
+            $routers = Router::with(['devices', 'ipPools.ipAddresses'])->get();
+            
+            return [
+                'nodes' => $this->buildNodes($routers),
+                'links' => $this->buildLinks($routers),
+                'stats' => $this->getNetworkStats($routers),
+            ];
+        } catch (\Exception $e) {
+            \Log::error('Error getting topology data: ' . $e->getMessage());
+            
+            // Return empty topology data structure
+            return [
+                'nodes' => [],
+                'links' => [],
+                'stats' => [
+                    'total_devices' => 0,
+                    'active_devices' => 0,
+                    'total_routers' => 0,
+                    'bandwidth' => ['total' => 0, 'unit' => 'Mbps'],
+                    'latency' => ['average' => 0, 'unit' => 'ms'],
+                    'ip_utilization' => ['used' => 0, 'total' => 0]
+                ]
+            ];
+        }
     }
 
     /**
@@ -135,18 +153,20 @@ class NetworkTopologyService
         $totalBandwidth = 0;
         $totalLatency = 0;
         $deviceCount = 0;
+        $activeDevices = 0;
 
         foreach ($routers as $router) {
             foreach ($router->devices as $device) {
                 $bandwidth = $this->deviceMonitoringService->getCurrentBandwidth($device);
                 $latency = $this->deviceMonitoringService->getLatency($device);
                 
-                if ($bandwidth) {
-                    $totalBandwidth += $bandwidth;
+                if ($bandwidth && isset($bandwidth['total'])) {
+                    $totalBandwidth += $bandwidth['total'];
+                    $activeDevices++;
                 }
                 
-                if ($latency) {
-                    $totalLatency += $latency;
+                if ($latency && isset($latency['value'])) {
+                    $totalLatency += $latency['value'];
                     $deviceCount++;
                 }
             }
@@ -156,8 +176,14 @@ class NetworkTopologyService
             'total_devices' => $totalDevices,
             'active_devices' => $activeDevices,
             'total_routers' => $routers->count(),
-            'total_bandwidth' => $totalBandwidth,
-            'average_latency' => $deviceCount ? $totalLatency / $deviceCount : 0,
+            'bandwidth' => [
+                'total' => round($totalBandwidth, 2),
+                'unit' => 'Mbps'
+            ],
+            'latency' => [
+                'average' => $deviceCount ? round($totalLatency / $deviceCount, 2) : 0,
+                'unit' => 'ms'
+            ],
             'ip_utilization' => [
                 'used' => IpAddress::whereNotNull('device_id')->count(),
                 'total' => IpAddress::count(),

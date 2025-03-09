@@ -2,41 +2,74 @@
 
 namespace App\Filament\Admin\Pages;
 
+use App\Data\NetworkTopologyData;
+use App\Livewire\Synthesizers\NetworkTopologyDataSynthesizer;
 use App\Services\NetworkTopologyService;
 use Filament\Pages\Page;
-use Illuminate\Support\Facades\Vite;
-use Livewire\Attributes\Layout;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
+use Livewire\Attributes\Synthesize;
+use Filament\Support\Facades\FilamentView;
 
 class NetworkTopology extends Page
 {
-    protected static string $view = 'filament.admin.pages.network-topology';
     protected static ?string $navigationIcon = 'heroicon-o-globe-alt';
     protected static ?string $navigationGroup = 'Network Management';
     protected static ?int $navigationSort = 1;
     protected static ?string $title = 'Network Topology';
     protected static ?string $slug = 'network-topology';
-
-    protected $networkTopologyService;
-
-    public function mount(NetworkTopologyService $networkTopologyService)
+    
+    private ?array $cachedTopologyData = null;
+    
+    public NetworkTopologyService $networkTopologyService;
+    
+    public function boot(): void
     {
-        $this->networkTopologyService = $networkTopologyService;
+        $this->networkTopologyService = app(NetworkTopologyService::class);
+        $this->cachedTopologyData = (new NetworkTopologyData())->toArray();
     }
 
-    public function getTopologyData()
+    public function mount(): void
     {
-        return $this->networkTopologyService->getTopologyData();
+        $this->loadTopologyData();
+    }
+    
+    #[On('poll')]
+    public function poll(): void
+    {
+        $this->loadTopologyData();
+        $this->dispatch('topology-updated', topology: $this->topology);
     }
 
-    public function getTopologyUpdates()
+    protected function loadTopologyData(): void
     {
-        return $this->networkTopologyService->getTopologyUpdates();
+        try {
+            if (!isset($this->networkTopologyService)) {
+                $this->networkTopologyService = app(NetworkTopologyService::class);
+            }
+            $data = $this->networkTopologyService->getTopologyData();
+            $this->cachedTopologyData = NetworkTopologyData::fromArray($data)->toArray();
+            $this->dispatch('topology-updated', ['topology' => $this->cachedTopologyData]);
+        } catch (\Exception $e) {
+            $this->cachedTopologyData = (new NetworkTopologyData())->toArray();
+            $this->notify('error', 'Error loading topology data: ' . $e->getMessage());
+            report($e);
+        }
     }
+    
+    #[Computed]
+    public function topologyData(): array
+    {
+        return $this->cachedTopologyData ?? (new NetworkTopologyData())->toArray();
+    }
+    
+    protected static string $view = 'filament.admin.pages.network-topology';
 
-    protected function getViewData(): array
+    public function getViewData(): array
     {
         return [
-            'topology' => $this->getTopologyData(),
+            'topology' => $this->topologyData()
         ];
     }
 
