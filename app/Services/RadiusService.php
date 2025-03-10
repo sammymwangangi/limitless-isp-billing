@@ -68,9 +68,23 @@ class RadiusService
     public function __construct()
     {
         try {
+            Log::info('Initializing RadiusService, attempting to connect to RADIUS database');
             $this->radiusDb = DB::connection('radius');
+            Log::info('Successfully connected to RADIUS database');
+            
+            // Test connection by running a simple query
+            $tables = $this->radiusDb->select('SHOW TABLES');
+            Log::info('RADIUS database tables: ' . json_encode($tables));
         } catch (\Exception $e) {
             Log::error('Failed to connect to RADIUS database: ' . $e->getMessage());
+            Log::error('RADIUS DB Config: ' . json_encode([
+                'Connection' => config('database.connections.radius.driver'),
+                'Host' => config('database.connections.radius.host'),
+                'Database' => config('database.connections.radius.database'),
+                'Username' => config('database.connections.radius.username'),
+                // Don't log the actual password
+                'Password' => 'REDACTED'
+            ]));
             // Set radiusDb to null to indicate connection failure
             $this->radiusDb = null;
         }
@@ -81,13 +95,34 @@ class RadiusService
      */
     public function syncCustomerCredentials(Customer $customer)
     {
+        Log::info("Syncing customer credentials for ID: {$customer->id}, Username: {$customer->radius_username}");
+        Log::info("Customer active status: " . ($customer->is_active ? 'ACTIVE' : 'INACTIVE'));
+        
         if (!$this->radiusDb) {
             Log::warning('RADIUS database connection not available');
             return false;
         }
 
         try {
+            // Check if radcheck table exists
+            try {
+                $tableExists = $this->radiusDb->select("SHOW TABLES LIKE 'radcheck'");
+                Log::info("radcheck table exists: " . (count($tableExists) > 0 ? 'YES' : 'NO'));
+            } catch (\Exception $e) {
+                Log::error("Error checking radcheck table: {$e->getMessage()}");
+            }
+            
+            // Check existing entries
+            $existingEntries = $this->radiusDb->table('radcheck')
+                ->where('username', $customer->radius_username)
+                ->get();
+            Log::info("Existing radcheck entries for {$customer->radius_username}: " . count($existingEntries));
+            foreach($existingEntries as $entry) {
+                Log::info("Entry: {$entry->attribute}, Op: {$entry->op}, Value: [REDACTED]");
+            }
+            
             // Update or create radcheck entry for username
+            Log::info("Updating password entry for {$customer->radius_username}");
             $this->radiusDb->table('radcheck')
                 ->updateOrInsert(
                     [
@@ -102,6 +137,7 @@ class RadiusService
 
             // If customer is not active, add disabled check
             if (!$customer->is_active) {
+                Log::info("Customer {$customer->radius_username} is inactive, adding Auth-Type=Reject");
                 $this->radiusDb->table('radcheck')
                     ->updateOrInsert(
                         [
@@ -114,17 +150,29 @@ class RadiusService
                         ]
                     );
             } else {
+                Log::info("Customer {$customer->radius_username} is active, removing any Auth-Type=Reject entries");
                 // Remove any reject entries if customer is active
-                $this->radiusDb->table('radcheck')
+                $deleted = $this->radiusDb->table('radcheck')
                     ->where('username', $customer->radius_username)
                     ->where('attribute', 'Auth-Type')
                     ->where('value', 'Reject')
                     ->delete();
+                Log::info("Deleted {$deleted} Auth-Type=Reject entries");
+            }
+            
+            // Verify final state
+            $finalEntries = $this->radiusDb->table('radcheck')
+                ->where('username', $customer->radius_username)
+                ->get();
+            Log::info("Final radcheck entries for {$customer->radius_username}: " . count($finalEntries));
+            foreach($finalEntries as $entry) {
+                Log::info("Final Entry: {$entry->attribute}, Op: {$entry->op}, Value: [REDACTED]");
             }
 
             return true;
         } catch (\Exception $e) {
             Log::error('Failed to sync customer credentials with RADIUS: ' . $e->getMessage());
+            Log::error('Stack trace: ' . $e->getTraceAsString());
             return false;
         }
     }
