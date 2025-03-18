@@ -45,7 +45,7 @@ class SubscriptionResource extends Resource
                 Forms\Components\TextInput::make('price')
                     ->required()
                     ->numeric()
-                    ->prefix('$'),
+                    ->prefix('KES'),
                 Forms\Components\TextInput::make('data_used_mb')
                     ->required()
                     ->numeric()
@@ -77,7 +77,7 @@ class SubscriptionResource extends Resource
                 Tables\Columns\TextColumn::make('status')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('price')
-                    ->money()
+                    ->money('KES')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('data_used_mb')
                     ->numeric()
