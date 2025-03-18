@@ -61,7 +61,7 @@ class SubscriptionResource extends Resource
                             ->disabled(),
                         Forms\Components\TextInput::make('price')
                             ->label('Monthly Price')
-                            ->prefix('$')
+                            ->prefix('KES')
                             ->disabled(),
                     ])
             ]);
