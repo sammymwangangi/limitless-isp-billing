@@ -12,6 +12,8 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use App\Models\Customer;
+use App\Models\Package;
 
 class SubscriptionResource extends Resource
 {
@@ -25,12 +27,15 @@ class SubscriptionResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\TextInput::make('customer_id')
+                Forms\Components\Select::make('customer_id')
                     ->required()
-                    ->numeric(),
-                Forms\Components\TextInput::make('package_id')
+                    ->options(Customer::all()->pluck('name', 'id')) 
+                    ->label('Select Customer'),
+
+                Forms\Components\Select::make('package_id')
                     ->required()
-                    ->numeric(),
+                    ->options(Package::all()->pluck('name', 'id'))
+                    ->label('Select Package'),
                 Forms\Components\DatePicker::make('start_date')
                     ->required(),
                 Forms\Components\DatePicker::make('end_date')
