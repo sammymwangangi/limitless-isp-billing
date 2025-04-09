@@ -14,10 +14,6 @@ class ViewDevice extends ViewRecord
     {
         return [
             Actions\EditAction::make(),
-            Actions\Action::make('view_status')
-                ->icon('heroicon-o-signal')
-                ->url(fn () => route('filament.customer.resources.devices.status', ['record' => $this->record]))
-                ->openUrlInNewTab(),
         ];
     }
 }
