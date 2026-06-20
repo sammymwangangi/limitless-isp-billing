@@ -21,12 +21,9 @@ class NetworkTopology extends Page
     protected static ?string $slug = 'network-topology';
     
     private ?array $cachedTopologyData = null;
-    
-    public NetworkTopologyService $networkTopologyService;
-    
+
     public function boot(): void
     {
-        $this->networkTopologyService = app(NetworkTopologyService::class);
         $this->cachedTopologyData = (new NetworkTopologyData())->toArray();
     }
 
@@ -39,16 +36,13 @@ class NetworkTopology extends Page
     public function poll(): void
     {
         $this->loadTopologyData();
-        $this->dispatch('topology-updated', topology: $this->topology);
+        $this->dispatch('topology-updated', topology: $this->cachedTopologyData);
     }
 
     protected function loadTopologyData(): void
     {
         try {
-            if (!isset($this->networkTopologyService)) {
-                $this->networkTopologyService = app(NetworkTopologyService::class);
-            }
-            $data = $this->networkTopologyService->getTopologyData();
+            $data = app(NetworkTopologyService::class)->getTopologyData();
             $this->cachedTopologyData = NetworkTopologyData::fromArray($data)->toArray();
             $this->dispatch('topology-updated', ['topology' => $this->cachedTopologyData]);
         } catch (\Exception $e) {

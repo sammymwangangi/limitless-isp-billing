@@ -75,7 +75,7 @@ class NetworkingSeeder extends Seeder
             $device1 = Device::create([
                 'customer_id' => $customer->id,
                 'router_id' => $router1->id,
-                'mac_address' => fake()->macAddress(),
+                'mac_address' => implode(':', array_map(fn() => strtoupper(dechex(random_int(0, 255))), range(1, 6))),
                 'hostname' => "CPE-{$customer->id}",
                 'type' => 'cpe',
                 'model' => 'MikroTik hAP lite',
@@ -102,7 +102,7 @@ class NetworkingSeeder extends Seeder
                 $device2 = Device::create([
                     'customer_id' => $customer->id,
                     'router_id' => $router2->id,
-                    'mac_address' => fake()->macAddress(),
+                    'mac_address' => implode(':', array_map(fn() => strtoupper(dechex(random_int(0, 255))), range(1, 6))),
                     'hostname' => "MOBILE-{$customer->id}",
                     'type' => 'mobile',
                     'model' => 'Android Device',

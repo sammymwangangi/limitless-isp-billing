@@ -15,7 +15,7 @@ class NetworkUtilizationChart extends ChartWidget
     protected function getData(): array
     {
         $data = NetworkHealthLog::selectRaw('
-            DATE_FORMAT(created_at, "%H:%i") as time,
+            strftime("%H:%M", created_at) as time,
             AVG(JSON_EXTRACT(metrics, "$.interface_status.tx_bytes")) as tx_bytes,
             AVG(JSON_EXTRACT(metrics, "$.interface_status.rx_bytes")) as rx_bytes
         ')

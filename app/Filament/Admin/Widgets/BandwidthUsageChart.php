@@ -16,7 +16,7 @@ class BandwidthUsageChart extends ChartWidget
     protected function getData(): array
     {
         $data = MonitoringLog::selectRaw('
-            DATE_FORMAT(created_at, "%H:%i") as time,
+            strftime("%H:%M", created_at) as time,
             SUM(rx_rate) as total_rx,
             SUM(tx_rate) as total_tx
         ')
