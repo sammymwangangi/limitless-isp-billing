@@ -18,5 +18,6 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withProviders([
         App\Providers\TenancyServiceProvider::class,
+        App\Providers\Filament\PlatformPanelProvider::class,
     ])
     ->create();
