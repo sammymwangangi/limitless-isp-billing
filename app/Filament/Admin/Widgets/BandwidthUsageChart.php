@@ -9,17 +9,17 @@ use Illuminate\Support\Carbon;
 
 class BandwidthUsageChart extends ChartWidget
 {
-    protected static ?string $heading = 'Network Bandwidth Usage';
-    protected static ?string $pollingInterval = '15s';
-    protected static ?string $maxHeight = '300px';
+    protected ?string $heading = 'Network Bandwidth Usage';
+    protected ?string $pollingInterval = '15s';
+    protected ?string $maxHeight = '300px';
 
     protected function getData(): array
     {
-        $data = MonitoringLog::selectRaw('
-            strftime("%H:%M", created_at) as time,
+        $data = MonitoringLog::selectRaw("
+            DATE_FORMAT(created_at, '%H:%i') as time,
             SUM(rx_rate) as total_rx,
             SUM(tx_rate) as total_tx
-        ')
+        ")
             ->where('created_at', '>=', now()->subHour())
             ->groupBy('time')
             ->orderBy('time')

@@ -6,8 +6,9 @@ use App\Filament\Admin\Resources\SMSResource\Pages;
 use App\Filament\Admin\Resources\SMSResource\RelationManagers;
 use App\Models\SMS;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
+use Filament\Actions;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,15 +20,15 @@ class SMSResource extends Resource
 {
     protected static ?string $model = SMS::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-chat-bubble-left-right';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
     
-    protected static ?string $navigationGroup = 'Communications';
+    protected static string|\UnitEnum|null $navigationGroup = 'Communications';
     
     protected static ?string $navigationLabel = 'SMS Messages';
     
     protected static ?int $navigationSort = 1;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $form): Schema
     {
         return $form
             ->schema([
@@ -151,7 +152,7 @@ class SMSResource extends Resource
                     })
             ])
             ->actions([
-                Tables\Actions\Action::make('resend')
+                Actions\Action::make('resend')
                     ->icon('heroicon-o-arrow-path')
                     ->color('warning')
                     ->requiresConfirmation()
@@ -160,12 +161,12 @@ class SMSResource extends Resource
                         $smsService = new SMSService();
                         $smsService->sendSMS($record);
                     }),
-                Tables\Actions\ViewAction::make(),
+                Actions\ViewAction::make(),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                    Tables\Actions\BulkAction::make('resendFailed')
+                Actions\BulkActionGroup::make([
+                    Actions\DeleteBulkAction::make(),
+                    Actions\BulkAction::make('resendFailed')
                         ->icon('heroicon-o-arrow-path')
                         ->color('warning')
                         ->requiresConfirmation()

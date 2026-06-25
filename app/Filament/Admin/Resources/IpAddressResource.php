@@ -5,8 +5,9 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\IpAddressResource\Pages;
 use App\Models\IpAddress;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
+use Filament\Actions;
 use Filament\Tables;
 use Filament\Tables\Table;
 
@@ -14,11 +15,11 @@ class IpAddressResource extends Resource
 {
     protected static ?string $model = IpAddress::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-server';
-    protected static ?string $navigationGroup = 'Network Management';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-server';
+    protected static string|\UnitEnum|null $navigationGroup = 'Network Management';
     protected static bool $shouldRegisterNavigation = false;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $form): Schema
     {
         return $form
             ->schema([
@@ -106,9 +107,9 @@ class IpAddressResource extends Resource
                     ]),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\Action::make('release')
+                Actions\ViewAction::make(),
+                Actions\EditAction::make(),
+                Actions\Action::make('release')
                     ->action(function (IpAddress $record) {
                         $record->update([
                             'device_id' => null,
@@ -123,8 +124,8 @@ class IpAddressResource extends Resource
                     ->visible(fn (IpAddress $record) => $record->status === 'assigned'),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                Actions\BulkActionGroup::make([
+                    Actions\DeleteBulkAction::make(),
                 ]),
             ])
             ->defaultSort('address', 'asc');

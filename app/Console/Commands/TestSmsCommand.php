@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 class TestSmsCommand extends Command
 {
     protected $signature = 'sms:test {phone}';
-    protected $description = 'Test SMS functionality using Africa\'s Talking';
+    protected $description = 'Test SMS functionality using MobileSync';
 
     protected $smsService;
 

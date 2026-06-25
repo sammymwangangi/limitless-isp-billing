@@ -7,8 +7,9 @@ use App\Models\Subscription;
 use App\Models\Customer;
 use App\Models\Payment;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
+use Filament\Actions;
 use Filament\Tables;
 use Filament\Notifications\Actions\Action;
 use Filament\Tables\Table;
@@ -20,8 +21,8 @@ use Filament\Notifications\Notification;
 class SubscriptionResource extends Resource
 {
     protected static ?string $model = Subscription::class;
-    protected static ?string $navigationIcon = 'heroicon-o-wifi';
-    protected static ?string $navigationGroup = 'Services';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-wifi';
+    protected static string|\UnitEnum|null $navigationGroup = 'Services';
     protected static ?int $navigationSort = 1;
 
     public static function getEloquentQuery(): Builder
@@ -44,7 +45,7 @@ class SubscriptionResource extends Resource
         return false;
     }
 
-    public static function form(Form $form): Form
+    public static function form(Schema $form): Schema
     {
         return $form
             ->schema([
@@ -102,8 +103,8 @@ class SubscriptionResource extends Resource
                     ]),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\Action::make('check_payment')
+                Actions\ViewAction::make(),
+                Actions\Action::make('check_payment')
                     ->icon('heroicon-o-arrow-path')
                     ->button()
                     ->color('warning')
@@ -147,7 +148,7 @@ class SubscriptionResource extends Resource
                                 ->send();
                         }
                     }),
-                Tables\Actions\Action::make('pay')
+                Actions\Action::make('pay')
                     ->icon('heroicon-o-credit-card')
                     ->button()
                     ->color('success')

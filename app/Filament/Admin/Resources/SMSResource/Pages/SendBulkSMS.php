@@ -15,7 +15,7 @@ class SendBulkSMS extends Page
 {
     protected static string $resource = SMSResource::class;
 
-    protected static string $view = 'filament.admin.resources.s-m-s-resource.pages.send-bulk-s-m-s';
+    protected string $view = 'filament.admin.resources.s-m-s-resource.pages.send-bulk-s-m-s';
 
     protected static ?string $title = 'Send Bulk SMS';
 

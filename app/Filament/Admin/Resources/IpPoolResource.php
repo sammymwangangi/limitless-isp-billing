@@ -5,8 +5,9 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\IpPoolResource\Pages;
 use App\Models\IpPool;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
+use Filament\Actions;
 use Filament\Tables;
 use Filament\Tables\Table;
 
@@ -14,10 +15,10 @@ class IpPoolResource extends Resource
 {
     protected static ?string $model = IpPool::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-globe-alt';
-    protected static ?string $navigationGroup = 'Network Management';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-globe-alt';
+    protected static string|\UnitEnum|null $navigationGroup = 'Network Management';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $form): Schema
     {
         return $form
             ->schema([
@@ -125,16 +126,16 @@ class IpPoolResource extends Resource
                     ]),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\Action::make('view_ips')
+                Actions\ViewAction::make(),
+                Actions\EditAction::make(),
+                Actions\Action::make('view_ips')
                     ->url(fn (IpPool $record): string => route('filament.admin.resources.ip-addresses.index', ['pool' => $record->id]))
                     ->icon('heroicon-o-server')
                     ->label('View IPs'),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                Actions\BulkActionGroup::make([
+                    Actions\DeleteBulkAction::make(),
                 ]),
             ]);
     }

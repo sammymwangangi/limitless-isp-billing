@@ -2,103 +2,104 @@
 
 namespace App\Services;
 
-use AfricasTalking\SDK\AfricasTalking;
+use App\Models\SMS;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class SmsService
 {
-    protected $username;
-    protected $apiKey;
-    protected $senderId;
-    protected $at;
+    protected string $endpoint = 'https://sms.mobilesync.co.ke/v1/sms/SendBulkSMS';
+
+    protected string $apiKey;
+    protected string $senderId;
+    protected string $clientId;
 
     public function __construct()
     {
-        $this->username = config('services.africastalking.username');
-        $this->apiKey = config('services.africastalking.api_key');
-        $this->senderId = config('services.africastalking.sender_id');
-
-        $this->at = new AfricasTalking($this->username, $this->apiKey);
+        $this->apiKey   = config('services.mobilesync.api_key');
+        $this->senderId = config('services.mobilesync.sender_id');
+        $this->clientId = config('services.mobilesync.client_id');
     }
 
-    public function send(string $to, string $message)
+    /**
+     * Send SMS from a model record and update its status.
+     */
+    public function sendSMS(SMS $sms): bool
     {
+        $success = $this->send($sms->recipient, $sms->message);
+
+        $sms->update([
+            'status'          => $success ? 'sent' : 'failed',
+            'delivery_status' => $success ? 'delivered' : 'failed',
+            'sent_at'         => $success ? now() : null,
+            'error_message'   => $success ? null : 'MobileSync API error',
+        ]);
+
+        return $success;
+    }
+
+    /**
+     * Send a single SMS message.
+     */
+    public function send(string $to, string $message): bool
+    {
+        $result = $this->dispatch([['Number' => $to, 'Text' => $message]]);
+
+        return $result['success'] > 0;
+    }
+
+    /**
+     * Send the same message to multiple recipients.
+     *
+     * @param  string[]  $recipients  Phone numbers in international format (e.g. 254XXXXXXXXX)
+     * @return array{success: int, failed: int}
+     */
+    public function sendBulk(array $recipients, string $message): array
+    {
+        $parameters = array_map(
+            fn(string $number) => ['Number' => $number, 'Text' => $message],
+            $recipients
+        );
+
+        return $this->dispatch($parameters);
+    }
+
+    /**
+     * @param  array<int, array{Number: string, Text: string}>  $messageParameters
+     * @return array{success: int, failed: int}
+     */
+    protected function dispatch(array $messageParameters): array
+    {
+        $count = count($messageParameters);
+
         try {
-            $sms = $this->at->sms();
-            $options = [
-                'to' => $to,
-                'message' => $message,
-            ];
-
-            // Only add sender ID if not in sandbox mode
-            if ($this->username !== 'sandbox' && $this->senderId) {
-                $options['from'] = $this->senderId;
-            }
-
-            $result = $sms->send($options);
-
-            if ($result['status'] === 'success') {
-                $recipient = $result['data']->SMSMessageData->Recipients[0] ?? null;
-                
-                if ($recipient) {
-                    $status = $recipient->status ?? 'Unknown';
-                    $statusCode = $recipient->statusCode ?? 'Unknown';
-                    
-                    Log::info("SMS to {$to} - Status: {$status}", [
-                        'messageId' => $recipient->messageId ?? null,
-                        'cost' => $recipient->cost ?? null,
-                        'status' => $status,
-                        'statusCode' => $statusCode,
-                        'number' => $to,
-                        'message' => $message
-                    ]);
-                    
-                    if (strtolower($status) !== 'success' || (string)$statusCode !== '101') {
-                        Log::warning("SMS delivery issue to {$to}", [
-                            'messageId' => $recipient->messageId ?? null,
-                            'status' => $status,
-                            'statusCode' => $statusCode,
-                            'reason' => $this->getStatusCodeDescription($statusCode)
-                        ]);
-                        return false;
-                    }
-                    
-                    return true;
-                }
-                
-                Log::error("SMS response missing recipient data for {$to}", ['result' => $result]);
-                return false;
-            }
-
-            Log::error("Failed to send SMS to {$to}", [
-                'error' => $result['message'] ?? 'Unknown error',
-                'result' => $result
+            $response = Http::post($this->endpoint, [
+                'SenderId'          => $this->senderId,
+                'MessageParameters' => $messageParameters,
+                'ApiKey'            => $this->apiKey,
+                'ClientId'          => $this->clientId,
             ]);
-            return false;
-        } catch (\Exception $e) {
-            Log::error("SMS sending error: " . $e->getMessage());
-            return false;
-        }
-    }
 
-    protected function getStatusCodeDescription($code)
-    {
-        $descriptions = [
-            '100' => 'Processed',
-            '101' => 'Sent',
-            '102' => 'Queued',
-            '401' => 'RiskHold',
-            '402' => 'InvalidSenderId',
-            '403' => 'InvalidPhoneNumber',
-            '404' => 'UnsupportedNumberType',
-            '405' => 'InsufficientBalance',
-            '406' => 'UserInBlacklist',
-            '407' => 'CouldNotRoute',
-            '500' => 'InternalServerError',
-            '501' => 'GatewayError',
-            '502' => 'RejectedByGateway'
-        ];
-        
-        return $descriptions[$code] ?? 'Unknown Status Code';
+            if (! $response->successful()) {
+                Log::error('MobileSync SMS API error', [
+                    'status' => $response->status(),
+                    'body'   => $response->body(),
+                ]);
+
+                return ['success' => 0, 'failed' => $count];
+            }
+
+            Log::info('MobileSync SMS dispatched', [
+                'recipients' => $count,
+                'response'   => $response->json(),
+            ]);
+
+            return ['success' => $count, 'failed' => 0];
+
+        } catch (\Exception $e) {
+            Log::error('MobileSync SMS exception: ' . $e->getMessage());
+
+            return ['success' => 0, 'failed' => $count];
+        }
     }
 }

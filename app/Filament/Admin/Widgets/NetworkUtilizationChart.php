@@ -8,17 +8,17 @@ use Illuminate\Support\Facades\DB;
 
 class NetworkUtilizationChart extends ChartWidget
 {
-    protected static ?string $heading = 'Network Utilization';
-    protected static ?string $pollingInterval = '15s';
-    protected static ?string $maxHeight = '300px';
+    protected ?string $heading = 'Network Utilization';
+    protected ?string $pollingInterval = '15s';
+    protected ?string $maxHeight = '300px';
 
     protected function getData(): array
     {
-        $data = NetworkHealthLog::selectRaw('
-            strftime("%H:%M", created_at) as time,
-            AVG(JSON_EXTRACT(metrics, "$.interface_status.tx_bytes")) as tx_bytes,
-            AVG(JSON_EXTRACT(metrics, "$.interface_status.rx_bytes")) as rx_bytes
-        ')
+        $data = NetworkHealthLog::selectRaw("
+            DATE_FORMAT(created_at, '%H:%i') as time,
+            AVG(JSON_EXTRACT(metrics, '$.interface_status.tx_bytes')) as tx_bytes,
+            AVG(JSON_EXTRACT(metrics, '$.interface_status.rx_bytes')) as rx_bytes
+        ")
             ->where('created_at', '>=', now()->subHour())
             ->groupBy('time')
             ->orderBy('time')

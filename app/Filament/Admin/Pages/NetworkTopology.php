@@ -14,8 +14,8 @@ use Filament\Support\Facades\FilamentView;
 
 class NetworkTopology extends Page
 {
-    protected static ?string $navigationIcon = 'heroicon-o-globe-alt';
-    protected static ?string $navigationGroup = 'Network Management';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-globe-alt';
+    protected static string|\UnitEnum|null $navigationGroup = 'Network Management';
     protected static ?int $navigationSort = 1;
     protected static ?string $title = 'Network Topology';
     protected static ?string $slug = 'network-topology';
@@ -58,7 +58,7 @@ class NetworkTopology extends Page
         return $this->cachedTopologyData ?? (new NetworkTopologyData())->toArray();
     }
     
-    protected static string $view = 'filament.admin.pages.network-topology';
+    protected string $view = 'filament.admin.pages.network-topology';
 
     public function getViewData(): array
     {

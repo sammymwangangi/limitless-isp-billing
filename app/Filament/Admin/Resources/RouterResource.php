@@ -5,8 +5,9 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\RouterResource\Pages;
 use App\Models\Router;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
+use Filament\Actions;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,10 +17,10 @@ class RouterResource extends Resource
 {
     protected static ?string $model = Router::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-server';
-    protected static ?string $navigationGroup = 'Network Management';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-server';
+    protected static string|\UnitEnum|null $navigationGroup = 'Network Management';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $form): Schema
     {
         return $form
             ->schema([
@@ -125,12 +126,12 @@ class RouterResource extends Resource
                     ]),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+                Actions\ViewAction::make(),
+                Actions\EditAction::make(),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                Actions\BulkActionGroup::make([
+                    Actions\DeleteBulkAction::make(),
                 ]),
             ]);
     }

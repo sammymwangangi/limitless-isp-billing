@@ -5,8 +5,9 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\DeviceResource\Pages;
 use App\Models\Device;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
+use Filament\Actions;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,10 +17,10 @@ class DeviceResource extends Resource
 {
     protected static ?string $model = Device::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-computer-desktop';
-    protected static ?string $navigationGroup = 'Network Management';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-computer-desktop';
+    protected static string|\UnitEnum|null $navigationGroup = 'Network Management';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $form): Schema
     {
         return $form
             ->schema([
@@ -146,15 +147,15 @@ class DeviceResource extends Resource
                     ]),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\Action::make('suspend')
+                Actions\ViewAction::make(),
+                Actions\EditAction::make(),
+                Actions\Action::make('suspend')
                     ->action(fn (Device $record) => $record->update(['status' => 'suspended']))
                     ->requiresConfirmation()
                     ->color('warning')
                     ->icon('heroicon-o-pause')
                     ->visible(fn (Device $record) => $record->status === 'active'),
-                Tables\Actions\Action::make('activate')
+                Actions\Action::make('activate')
                     ->action(fn (Device $record) => $record->update(['status' => 'active']))
                     ->requiresConfirmation()
                     ->color('success')
@@ -162,8 +163,8 @@ class DeviceResource extends Resource
                     ->visible(fn (Device $record) => $record->status !== 'active'),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                Actions\BulkActionGroup::make([
+                    Actions\DeleteBulkAction::make(),
                 ]),
             ]);
     }

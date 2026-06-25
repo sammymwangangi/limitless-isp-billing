@@ -2,10 +2,10 @@
 
 return [
 
-    'africastalking' => [
-        'username' => env('AT_USERNAME'),
-        'api_key' => env('AT_API_KEY'),
-        'sender_id' => env('AT_SENDER_ID'),
+    'mobilesync' => [
+        'api_key'   => env('MOBILESYNC_API_KEY'),
+        'sender_id' => env('MOBILESYNC_SENDER_ID', 'MobileSync'),
+        'client_id' => env('MOBILESYNC_CLIENT_ID'),
     ],
 
     /*
@@ -39,12 +39,6 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
-    ],
-
-    'africastalking' => [
-        'username' => env('AT_USERNAME'),
-        'api_key' => env('AT_API_KEY'),
-        'sender_id' => env('AT_SENDER_ID'),
     ],
 
     'mpesa' => [

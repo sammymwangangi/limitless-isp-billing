@@ -8,12 +8,12 @@ use Filament\Pages\Page;
 
 class NetworkMonitoring extends Page
 {
-    protected static ?string $navigationIcon = 'heroicon-o-signal';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-signal';
     protected static ?string $navigationLabel = 'Network Monitoring';
     protected static ?string $title = 'Network Health Monitoring';
     protected static ?int $navigationSort = 3;
 
-    protected static string $view = 'filament.admin.pages.network-monitoring';
+    protected string $view = 'filament.admin.pages.network-monitoring';
 
     protected function getHeaderWidgets(): array
     {

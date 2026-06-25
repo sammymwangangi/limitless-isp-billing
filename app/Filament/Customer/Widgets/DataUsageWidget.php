@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 class DataUsageWidget extends StatsOverviewWidget
 {
     protected static ?int $sort = 1;
-    protected static ?string $pollingInterval = '60s';
+    protected ?string $pollingInterval = '60s';
 
     protected function getStats(): array
     {

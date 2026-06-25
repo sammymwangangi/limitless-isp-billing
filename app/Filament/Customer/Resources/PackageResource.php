@@ -7,11 +7,11 @@ use App\Models\Package;
 use App\Models\Subscription;
 use App\Models\Customer;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Filament\Tables\Actions\Action;
+use Filament\Actions\Action;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Filament\Notifications\Notification;
@@ -19,8 +19,8 @@ use Filament\Notifications\Notification;
 class PackageResource extends Resource
 {
     protected static ?string $model = Package::class;
-    protected static ?string $navigationIcon = 'heroicon-o-cube';
-    protected static ?string $navigationGroup = 'Services';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cube';
+    protected static string|\UnitEnum|null $navigationGroup = 'Services';
     protected static ?int $navigationSort = 1;
 
     public static function getEloquentQuery(): Builder
@@ -33,7 +33,7 @@ class PackageResource extends Resource
         return false;
     }
 
-    public static function form(Form $form): Form
+    public static function form(Schema $form): Schema
     {
         return $form
             ->schema([

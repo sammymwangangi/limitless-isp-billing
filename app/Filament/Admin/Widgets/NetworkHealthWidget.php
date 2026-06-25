@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 
 class NetworkHealthWidget extends BaseWidget
 {
-    protected static ?string $pollingInterval = '15s';
+    protected ?string $pollingInterval = '15s';
 
     protected function getStats(): array
     {

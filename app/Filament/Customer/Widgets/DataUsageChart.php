@@ -8,9 +8,9 @@ use Illuminate\Support\Carbon;
 
 class DataUsageChart extends ChartWidget
 {
-    protected static ?string $heading = 'Data Usage History';
+    protected ?string $heading = 'Data Usage History';
     protected static ?int $sort = 2;
-    protected static ?string $pollingInterval = '60s';
+    protected ?string $pollingInterval = '60s';
 
     protected function getData(): array
     {

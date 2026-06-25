@@ -6,13 +6,15 @@ use App\Filament\Admin\Resources\PackageResource\Pages;
 use App\Filament\Admin\Resources\PackageResource\RelationManagers;
 use App\Models\Package;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
+use Filament\Actions;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\TextSize;
 use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\Layout\Panel;
 use Filament\Tables\Columns\Layout\Grid;
@@ -22,11 +24,11 @@ class PackageResource extends Resource
 {
     protected static ?string $model = Package::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-queue-list';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-queue-list';
 
-    protected static ?string $navigationGroup = 'Client Services';
+    protected static string|\UnitEnum|null $navigationGroup = 'Client Services';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $form): Schema
     {
         return $form
             ->schema([
@@ -111,7 +113,7 @@ class PackageResource extends Resource
                     Tables\Columns\Layout\Panel::make([
                         Tables\Columns\Layout\Stack::make([
                             Tables\Columns\TextColumn::make('name')
-                                ->size(Tables\Columns\TextColumn\TextColumnSize::Large)
+                                ->size(TextSize::Large)
                                 ->weight(FontWeight::Bold)
                                 ->searchable()
                                 ->sortable(),
@@ -119,7 +121,7 @@ class PackageResource extends Resource
                                 ->limit(100),
                             Tables\Columns\TextColumn::make('price')
                                 ->money('KES')
-                                ->size(Tables\Columns\TextColumn\TextColumnSize::Large)
+                                ->size(TextSize::Large)
                                 ->weight(FontWeight::Bold)
                                 ->color('success')
                                 ->sortable(),
@@ -205,12 +207,12 @@ class PackageResource extends Resource
                 //
             ])
             ->actions([
-                Tables\Actions\EditAction::make()
+                Actions\EditAction::make()
                     ->iconButton(),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                Actions\BulkActionGroup::make([
+                    Actions\DeleteBulkAction::make(),
                 ]),
             ]);
     }

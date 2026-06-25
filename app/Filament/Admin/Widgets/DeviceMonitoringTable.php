@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Widgets;
 
 use App\Models\Device;
+use Filament\Actions;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 class DeviceMonitoringTable extends BaseWidget
 {
     protected static ?string $heading = 'Device Status';
-    protected static ?string $pollingInterval = '15s';
+    protected ?string $pollingInterval = '15s';
 
     public function table(Table $table): Table
     {
@@ -96,7 +97,7 @@ class DeviceMonitoringTable extends BaseWidget
                     }),
             ])
             ->actions([
-                Tables\Actions\Action::make('view_details')
+                Actions\Action::make('view_details')
                     ->url(fn (Device $record): string => route('filament.admin.resources.devices.view', ['record' => $record]))
                     ->icon('heroicon-m-arrow-top-right-on-square'),
             ]);
