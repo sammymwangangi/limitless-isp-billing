@@ -39,16 +39,10 @@ class TenantRegistrationController extends Controller
             'phone'         => $validated['phone'] ?? null,
         ]);
 
-        // Register subdomains — current env domain + production
-        $centralDomain = env('CENTRAL_DOMAIN', 'limitless.co.ke');
-        $domains = [['domain' => $validated['slug'] . '.' . $centralDomain]];
-
-        // Always register the production subdomain too, unless we're already on it
-        if ($centralDomain !== 'limitless.co.ke') {
-            $domains[] = ['domain' => $validated['slug'] . '.limitless.co.ke'];
-        }
-
-        $tenant->domains()->createMany($domains);
+        // InitializeTenancyBySubdomain extracts only the subdomain slug
+        // (e.g. "fastwifi" from "fastwifi.limitless-isp-billing.test"),
+        // so we store just the slug — works across dev, staging, production.
+        $tenant->domains()->create(['domain' => $validated['slug']]);
 
         // Switch to the tenant's DB and create their first admin user
         tenancy()->initialize($tenant);
