@@ -39,11 +39,16 @@ class TenantRegistrationController extends Controller
             'phone'         => $validated['phone'] ?? null,
         ]);
 
-        // Register subdomains — dev + production
-        $tenant->domains()->createMany([
-            ['domain' => $validated['slug'] . '.localhost'],
-            ['domain' => $validated['slug'] . '.limitless.co.ke'],
-        ]);
+        // Register subdomains — current env domain + production
+        $centralDomain = env('CENTRAL_DOMAIN', 'limitless.co.ke');
+        $domains = [['domain' => $validated['slug'] . '.' . $centralDomain]];
+
+        // Always register the production subdomain too, unless we're already on it
+        if ($centralDomain !== 'limitless.co.ke') {
+            $domains[] = ['domain' => $validated['slug'] . '.limitless.co.ke'];
+        }
+
+        $tenant->domains()->createMany($domains);
 
         // Switch to the tenant's DB and create their first admin user
         tenancy()->initialize($tenant);
@@ -63,8 +68,10 @@ class TenantRegistrationController extends Controller
 
         tenancy()->end();
 
+        $dashboardUrl = 'http://' . $validated['slug'] . '.' . $centralDomain . '/admin';
+
         return redirect()
-            ->to('http://' . $validated['slug'] . '.localhost/admin')
+            ->to($dashboardUrl)
             ->with('welcome', 'Your ISP dashboard is ready. Your 14-day trial has started.');
     }
 }

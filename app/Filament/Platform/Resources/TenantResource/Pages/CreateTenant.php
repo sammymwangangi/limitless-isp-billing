@@ -27,12 +27,14 @@ class CreateTenant extends CreateRecord
     protected function afterCreate(): void
     {
         $tenant = $this->record;
+        $centralDomain = env('CENTRAL_DOMAIN', 'limitless.co.ke');
 
-        // Auto-create the subdomain domain record
-        $centralDomain = config('tenancy.central_domains')[2] ?? 'limitless.co.ke';
-        $tenant->domains()->create([
-            'domain' => $tenant->slug . '.' . $centralDomain,
-        ]);
+        $domains = [['domain' => $tenant->slug . '.' . $centralDomain]];
+        if ($centralDomain !== 'limitless.co.ke') {
+            $domains[] = ['domain' => $tenant->slug . '.limitless.co.ke'];
+        }
+
+        $tenant->domains()->createMany($domains);
     }
 
     protected function getRedirectUrl(): string
