@@ -17,6 +17,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use App\Http\Middleware\EnsureTenantIsActive;
 use Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
@@ -71,6 +72,7 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 \Spatie\Permission\Middleware\RoleMiddleware::class . ':super-admin|admin|staff',
+                EnsureTenantIsActive::class,
             ])
             ->authGuard('web')
             ->plugins([

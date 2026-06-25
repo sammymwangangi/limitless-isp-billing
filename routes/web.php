@@ -1,19 +1,20 @@
 <?php
 
+use App\Http\Controllers\TenantRegistrationController;
 use Illuminate\Support\Facades\Route;
-use App\Filament\Admin\Pages\NetworkTopology;
 
-Route::get('/', function () {
-    return redirect('/admin');
-});
+/*
+|--------------------------------------------------------------------------
+| Central Domain Routes
+|--------------------------------------------------------------------------
+| These run on the central domain (localhost / limitless.co.ke).
+| The /platform Filament panel is registered via PlatformPanelProvider.
+|--------------------------------------------------------------------------
+*/
 
-// Redirect /login to admin panel login
-Route::get('/login', function () {
-    return redirect('/admin/login');
-});
+Route::get('/', fn() => redirect('/register'));
+Route::get('/login', fn() => redirect('/platform/login'));
 
-// Network topology updates
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/admin/network-topology/updates', [NetworkTopology::class, 'getTopologyUpdates'])
-        ->name('admin.network-topology.updates');
-});
+// Self-service ISP trial signup
+Route::get('/register', [TenantRegistrationController::class, 'create'])->name('register.create');
+Route::post('/register', [TenantRegistrationController::class, 'store'])->name('register');

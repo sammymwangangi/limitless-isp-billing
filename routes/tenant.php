@@ -33,4 +33,7 @@ Route::middleware([
 
     // Tenant root — redirect to their Filament admin panel
     Route::get('/', fn() => redirect('/admin'));
+
+    // Trial expired page — must be accessible without Filament auth
+    Route::get('/trial-expired', fn() => view('trial-expired'))->name('tenant.trial-expired');
 });
