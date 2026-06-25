@@ -62,6 +62,7 @@ class TenantRegistrationController extends Controller
 
         tenancy()->end();
 
+        $centralDomain = env('CENTRAL_DOMAIN', 'limitless.co.ke');
         $dashboardUrl = 'http://' . $validated['slug'] . '.' . $centralDomain . '/admin';
 
         return redirect()
