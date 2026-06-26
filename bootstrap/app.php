@@ -11,7 +11,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        // Initialize tenancy before the session starts so every web request
+        // (including Livewire update endpoints) uses the correct tenant DB.
+        $middleware->prependToGroup('web', \App\Http\Middleware\InitializeTenancyForWeb::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

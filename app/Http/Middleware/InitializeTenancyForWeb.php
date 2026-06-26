@@ -4,13 +4,11 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Stancl\Tenancy\Exceptions\TenantCouldNotBeIdentifiedException;
-use Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain;
+use Illuminate\Support\Facades\Log;
+use Stancl\Tenancy\Database\Models\Domain;
 
 class InitializeTenancyForWeb
 {
-    public function __construct(protected InitializeTenancyBySubdomain $inner) {}
-
     public function handle(Request $request, Closure $next): mixed
     {
         $host = $request->getHost();
@@ -19,10 +17,23 @@ class InitializeTenancyForWeb
             return $next($request);
         }
 
-        try {
-            return $this->inner->handle($request, $next);
-        } catch (TenantCouldNotBeIdentifiedException) {
+        if (tenancy()->initialized) {
+            return $next($request);
+        }
+
+        $subdomain = head(explode('.', $host));
+
+        $domain = Domain::where('domain', $subdomain)->first();
+
+        if (! $domain) {
+            Log::warning("InitializeTenancyForWeb: no tenant for subdomain [{$subdomain}] on host [{$host}]");
             abort(404);
         }
+
+        Log::debug("InitializeTenancyForWeb: initializing tenant [{$domain->tenant_id}] for [{$host}]");
+
+        tenancy()->initialize($domain->tenant);
+
+        return $next($request);
     }
 }
