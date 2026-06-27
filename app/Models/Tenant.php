@@ -29,6 +29,14 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'trial_ends_at' => 'datetime',
         'is_active'     => 'boolean',
         'data'          => 'array',
+
+        // Credentials are encrypted at rest. stancl's VirtualColumn trait detects
+        // these encrypted castables and stores the ciphertext inside the `data`
+        // JSON column, decrypting transparently on attribute access. Do NOT cast
+        // the whole `data` column — that would break VirtualColumn's encode/decode.
+        'daraja'     => 'encrypted:array',
+        'mobilesync' => 'encrypted:array',
+        'mikrotik'   => 'encrypted:array',
     ];
 
     // -------------------------------------------------------------------------
