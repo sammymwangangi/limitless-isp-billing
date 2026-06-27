@@ -32,37 +32,42 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     ];
 
     // -------------------------------------------------------------------------
-    // Credential helpers — stored in the JSON `data` column
+    // Credential helpers — stored as virtual attributes in the `data` column.
+    //
+    // stancl/tenancy persists any attribute that is NOT a custom column into the
+    // `data` JSON column and exposes it as a top-level virtual attribute. So we
+    // set/read `daraja` directly — `data->daraja` arrow syntax does NOT work with
+    // the virtual-column model.
     // -------------------------------------------------------------------------
 
     public function setDarajaCredentials(array $credentials): void
     {
-        $this->update(['data->daraja' => $credentials]);
+        $this->update(['daraja' => $credentials]);
     }
 
     public function getDarajaCredentials(): array
     {
-        return $this->data['daraja'] ?? [];
+        return $this->daraja ?? [];
     }
 
     public function setMobilesyncCredentials(array $credentials): void
     {
-        $this->update(['data->mobilesync' => $credentials]);
+        $this->update(['mobilesync' => $credentials]);
     }
 
     public function getMobilesyncCredentials(): array
     {
-        return $this->data['mobilesync'] ?? [];
+        return $this->mobilesync ?? [];
     }
 
     public function setMikrotikCredentials(array $credentials): void
     {
-        $this->update(['data->mikrotik' => $credentials]);
+        $this->update(['mikrotik' => $credentials]);
     }
 
     public function getMikrotikCredentials(): array
     {
-        return $this->data['mikrotik'] ?? [];
+        return $this->mikrotik ?? [];
     }
 
     // -------------------------------------------------------------------------
