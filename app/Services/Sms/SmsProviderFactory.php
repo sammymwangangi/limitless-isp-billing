@@ -36,6 +36,20 @@ class SmsProviderFactory
         };
     }
 
+    /**
+     * Whether the tenant has a fully-configured, usable SMS gateway. Never throws.
+     */
+    public function isConfiguredFor(Tenant $tenant): bool
+    {
+        try {
+            $this->forTenant($tenant);
+
+            return true;
+        } catch (SmsNotConfiguredException) {
+            return false;
+        }
+    }
+
     protected function makeMobileSync(Tenant $tenant): SmsProvider
     {
         $creds = $tenant->getMobilesyncCredentials();

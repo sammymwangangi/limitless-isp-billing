@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Cache;
 
 class DeviceStatusWidget extends BaseWidget
 {
+    protected static ?int $sort = 21;
+
     protected ?string $pollingInterval = '15s';
 
     protected function getStats(): array

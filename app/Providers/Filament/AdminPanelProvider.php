@@ -42,6 +42,7 @@ class AdminPanelProvider extends PanelProvider
                 'Communications',
                 'Network Operations',
                 'Financial Management',
+                'Settings',
                 'System Security',
             ])
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\\Filament\\Admin\\Resources')
@@ -50,6 +51,9 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 Pages\Dashboard::class,
                 \App\Filament\Admin\Pages\NetworkTopology::class,
+                \App\Filament\Admin\Pages\ProfileBranding::class,
+                \App\Filament\Admin\Pages\PaymentMethodSettings::class,
+                \App\Filament\Admin\Pages\SmsPreferences::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Admin/Widgets'), for: 'App\\Filament\\Admin\\Widgets')
             // ->widgets([

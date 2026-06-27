@@ -3,6 +3,7 @@
 namespace App\Services\Sms;
 
 use App\Services\Sms\Contracts\SmsProvider;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -21,9 +22,40 @@ class AfricasTalkingProvider implements SmsProvider
 
     protected function endpoint(): string
     {
+        return $this->baseUrl() . '/version1/messaging';
+    }
+
+    protected function baseUrl(): string
+    {
         return $this->username === 'sandbox'
-            ? 'https://api.sandbox.africastalking.com/version1/messaging'
-            : 'https://api.africastalking.com/version1/messaging';
+            ? 'https://api.sandbox.africastalking.com'
+            : 'https://api.africastalking.com';
+    }
+
+    /**
+     * Current account credit balance (e.g. "KES 1,234.56"), cached for 5 minutes.
+     * Returns null if the balance cannot be read — callers should degrade gracefully.
+     */
+    public function creditBalance(): ?string
+    {
+        $cacheKey = 'sms_balance:at:' . md5($this->username . '|' . $this->baseUrl());
+
+        return Cache::remember($cacheKey, now()->addMinutes(5), function () {
+            try {
+                $response = Http::withHeaders(['apiKey' => $this->apiKey, 'Accept' => 'application/json'])
+                    ->get($this->baseUrl() . '/version1/user', ['username' => $this->username]);
+
+                if (! $response->successful()) {
+                    return null;
+                }
+
+                return data_get($response->json(), 'UserData.balance');
+            } catch (\Throwable $e) {
+                Log::warning('Africa\'s Talking balance check failed: ' . $e->getMessage());
+
+                return null;
+            }
+        });
     }
 
     public function send(string $to, string $message): bool

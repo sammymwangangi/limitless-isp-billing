@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class DeviceMonitoringTable extends BaseWidget
 {
+    protected static ?int $sort = 24;
+
     protected static ?string $heading = 'Device Status';
     protected ?string $pollingInterval = '15s';
 

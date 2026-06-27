@@ -92,6 +92,19 @@ class PaymentService
     }
 
     /**
+     * Verify the tenant's Daraja credentials by attempting an OAuth token.
+     * Returns false on missing credentials or any auth failure — never throws.
+     */
+    public function verifyConnection(): bool
+    {
+        try {
+            return $this->getMpesaToken() !== null;
+        } catch (DarajaNotConfiguredException) {
+            return false;
+        }
+    }
+
+    /**
      * Initialize M-Pesa STK Push payment for the active tenant.
      */
     public function initiateMpesaPayment(Subscription $subscription): array
