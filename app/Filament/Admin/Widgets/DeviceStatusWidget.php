@@ -15,12 +15,13 @@ class DeviceStatusWidget extends BaseWidget
     protected function getStats(): array
     {
         $totalDevices = Device::count();
-        $onlineDevices = Cache::remember('online_devices_count', 60, function () {
+        $tenantId = tenant()->id;
+        $onlineDevices = Cache::remember("{$tenantId}:online_devices_count", 60, function () {
             return Device::where('last_seen', '>=', now()->subMinutes(5))->count();
         });
         $offlineDevices = $totalDevices - $onlineDevices;
-        
-        $criticalSignal = Cache::remember('critical_signal_devices', 60, function () {
+
+        $criticalSignal = Cache::remember("{$tenantId}:critical_signal_devices", 60, function () {
             return Device::whereHas('latestMonitoringLog', function ($query) {
                 $query->where('signal_strength', '<', -80);
             })->count();

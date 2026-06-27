@@ -104,7 +104,7 @@ class NetworkHealthWidget extends BaseWidget
 
     protected function getLatencyTrend(): array
     {
-        return Cache::remember('latency_trend', 60, function () {
+        return Cache::remember(tenant()->id . ':latency_trend', 60, function () {
             return NetworkHealthLog::selectRaw('AVG(JSON_EXTRACT(metrics, "$.latency")) as avg_latency')
                 ->where('created_at', '>=', now()->subHour())
                 ->groupBy('id')
@@ -118,7 +118,7 @@ class NetworkHealthWidget extends BaseWidget
 
     protected function getPacketLossTrend(): array
     {
-        return Cache::remember('packet_loss_trend', 60, function () {
+        return Cache::remember(tenant()->id . ':packet_loss_trend', 60, function () {
             return NetworkHealthLog::selectRaw('AVG(JSON_EXTRACT(metrics, "$.packet_loss")) as avg_packet_loss')
                 ->where('created_at', '>=', now()->subHour())
                 ->groupBy('id')
