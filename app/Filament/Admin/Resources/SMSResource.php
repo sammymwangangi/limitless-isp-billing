@@ -14,7 +14,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use App\Services\SMSService;
+use App\Services\SmsService;
 
 class SMSResource extends Resource
 {
@@ -158,7 +158,7 @@ class SMSResource extends Resource
                     ->requiresConfirmation()
                     ->visible(fn (SMS $record): bool => $record->status === 'failed')
                     ->action(function (SMS $record): void {
-                        $smsService = new SMSService();
+                        $smsService = new SmsService();
                         $smsService->sendSMS($record);
                     }),
                 Actions\ViewAction::make(),
@@ -171,7 +171,7 @@ class SMSResource extends Resource
                         ->color('warning')
                         ->requiresConfirmation()
                         ->action(function (Collection $records): void {
-                            $smsService = new SMSService();
+                            $smsService = new SmsService();
                             $records->each(function (SMS $record) use ($smsService) {
                                 if ($record->status === 'failed') {
                                     $smsService->sendSMS($record);

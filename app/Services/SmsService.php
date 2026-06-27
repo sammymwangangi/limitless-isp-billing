@@ -3,22 +3,23 @@
 namespace App\Services;
 
 use App\Models\SMS;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
+use App\Services\Sms\Contracts\SmsProvider;
+use App\Services\Sms\SmsProviderFactory;
 
+/**
+ * Tenant-scoped SMS facade. Delegates to the gateway configured for the active
+ * tenant (MobileSync or Africa's Talking), resolved lazily at send time so that
+ * `new SmsService()` callers and container-injected callers behave identically.
+ */
 class SmsService
 {
-    protected string $endpoint = 'https://sms.mobilesync.co.ke/v1/sms/SendBulkSMS';
+    protected SmsProviderFactory $factory;
 
-    protected string $apiKey;
-    protected string $senderId;
-    protected string $clientId;
+    protected ?SmsProvider $provider = null;
 
-    public function __construct()
+    public function __construct(?SmsProviderFactory $factory = null)
     {
-        $this->apiKey   = config('services.mobilesync.api_key');
-        $this->senderId = config('services.mobilesync.sender_id');
-        $this->clientId = config('services.mobilesync.client_id');
+        $this->factory = $factory ?? app(SmsProviderFactory::class);
     }
 
     /**
@@ -32,20 +33,18 @@ class SmsService
             'status'          => $success ? 'sent' : 'failed',
             'delivery_status' => $success ? 'delivered' : 'failed',
             'sent_at'         => $success ? now() : null,
-            'error_message'   => $success ? null : 'MobileSync API error',
+            'error_message'   => $success ? null : 'SMS gateway error',
         ]);
 
         return $success;
     }
 
     /**
-     * Send a single SMS message.
+     * Send a single SMS message via the active tenant's gateway.
      */
     public function send(string $to, string $message): bool
     {
-        $result = $this->dispatch([['Number' => $to, 'Text' => $message]]);
-
-        return $result['success'] > 0;
+        return $this->provider()->send($to, $message);
     }
 
     /**
@@ -56,50 +55,15 @@ class SmsService
      */
     public function sendBulk(array $recipients, string $message): array
     {
-        $parameters = array_map(
-            fn(string $number) => ['Number' => $number, 'Text' => $message],
-            $recipients
-        );
-
-        return $this->dispatch($parameters);
+        return $this->provider()->sendBulk($recipients, $message);
     }
 
     /**
-     * @param  array<int, array{Number: string, Text: string}>  $messageParameters
-     * @return array{success: int, failed: int}
+     * Resolve (once) the gateway for the active tenant. Throws
+     * SmsNotConfiguredException when no tenant/provider/credentials are set.
      */
-    protected function dispatch(array $messageParameters): array
+    protected function provider(): SmsProvider
     {
-        $count = count($messageParameters);
-
-        try {
-            $response = Http::post($this->endpoint, [
-                'SenderId'          => $this->senderId,
-                'MessageParameters' => $messageParameters,
-                'ApiKey'            => $this->apiKey,
-                'ClientId'          => $this->clientId,
-            ]);
-
-            if (! $response->successful()) {
-                Log::error('MobileSync SMS API error', [
-                    'status' => $response->status(),
-                    'body'   => $response->body(),
-                ]);
-
-                return ['success' => 0, 'failed' => $count];
-            }
-
-            Log::info('MobileSync SMS dispatched', [
-                'recipients' => $count,
-                'response'   => $response->json(),
-            ]);
-
-            return ['success' => $count, 'failed' => 0];
-
-        } catch (\Exception $e) {
-            Log::error('MobileSync SMS exception: ' . $e->getMessage());
-
-            return ['success' => 0, 'failed' => $count];
-        }
+        return $this->provider ??= $this->factory->forCurrentTenant();
     }
 }

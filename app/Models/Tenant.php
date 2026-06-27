@@ -34,9 +34,10 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         // these encrypted castables and stores the ciphertext inside the `data`
         // JSON column, decrypting transparently on attribute access. Do NOT cast
         // the whole `data` column — that would break VirtualColumn's encode/decode.
-        'daraja'     => 'encrypted:array',
-        'mobilesync' => 'encrypted:array',
-        'mikrotik'   => 'encrypted:array',
+        'daraja'          => 'encrypted:array',
+        'mobilesync'      => 'encrypted:array',
+        'mikrotik'        => 'encrypted:array',
+        'africas_talking' => 'encrypted:array',
     ];
 
     // -------------------------------------------------------------------------
@@ -76,6 +77,31 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function getMikrotikCredentials(): array
     {
         return $this->mikrotik ?? [];
+    }
+
+    public function setAfricasTalkingCredentials(array $credentials): void
+    {
+        $this->update(['africas_talking' => $credentials]);
+    }
+
+    public function getAfricasTalkingCredentials(): array
+    {
+        return $this->africas_talking ?? [];
+    }
+
+    // -------------------------------------------------------------------------
+    // SMS provider selection — which gateway this ISP sends through. Stored as a
+    // plaintext virtual attribute (it is not a secret). See SmsProviderFactory.
+    // -------------------------------------------------------------------------
+
+    public function setSmsProvider(?string $provider): void
+    {
+        $this->update(['sms_provider' => $provider]);
+    }
+
+    public function getSmsProvider(): ?string
+    {
+        return $this->sms_provider ?? null;
     }
 
     // -------------------------------------------------------------------------

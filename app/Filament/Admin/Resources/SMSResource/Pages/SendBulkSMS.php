@@ -4,7 +4,7 @@ namespace App\Filament\Admin\Resources\SMSResource\Pages;
 
 use App\Filament\Admin\Resources\SMSResource;
 use App\Models\Customer;
-use App\Services\SMSService;
+use App\Services\SmsService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -41,7 +41,7 @@ class SendBulkSMS extends Page
                 ])
                 ->action(function (array $data): void {
                     $customers = Customer::whereIn('id', $data['customers'])->get();
-                    $smsService = new SMSService();
+                    $smsService = new SmsService();
                     $success = 0;
                     $failed = 0;
 

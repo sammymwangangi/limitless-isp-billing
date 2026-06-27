@@ -4,7 +4,7 @@ namespace App\Filament\Admin\Resources\SMSResource\Pages;
 
 use App\Filament\Admin\Resources\SMSResource;
 use App\Models\SMS;
-use App\Services\SMSService;
+use App\Services\SmsService;
 use Filament\Actions;
 use Filament\Resources\Pages\CreateRecord;
 
@@ -18,7 +18,7 @@ class CreateSMS extends CreateRecord
         $sms = SMS::find($this->record->id);
 
         // Send the SMS
-        $smsService = new SMSService();
+        $smsService = new SmsService();
         $smsService->sendSMS($sms);
     }
 }
