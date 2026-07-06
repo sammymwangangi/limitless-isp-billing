@@ -33,6 +33,13 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping()
             ->appendOutputTo(storage_path('logs/renewals.log'));
 
+        // Platform billing: raise tenant setup/subscription invoices and suspend
+        // tenants past the grace period, once a day.
+        $schedule->command('tenants:bill')
+            ->dailyAt('06:00')
+            ->withoutOverlapping()
+            ->appendOutputTo(storage_path('logs/tenant-billing.log'));
+
         // Apply bandwidth rules every minute
         $schedule->command('bandwidth:apply-rules')
             ->everyMinute()

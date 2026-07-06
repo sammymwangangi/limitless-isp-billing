@@ -11,6 +11,7 @@ class Plan extends Model
         'slug',
         'description',
         'price_monthly',
+        'setup_fee',
         'price_unit',
         'max_subscribers',
         'trial_days',
@@ -20,6 +21,7 @@ class Plan extends Model
 
     protected $casts = [
         'price_monthly'   => 'decimal:2',
+        'setup_fee'       => 'decimal:2',
         'max_subscribers' => 'integer',
         'trial_days'      => 'integer',
         'is_active'       => 'boolean',

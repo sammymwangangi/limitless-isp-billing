@@ -57,6 +57,13 @@ class PlanResource extends Resource
                     ->prefix('KES')
                     ->visible(fn(Get $get) => $get('price_unit') === 'flat'),
 
+                Forms\Components\TextInput::make('setup_fee')
+                    ->label('One-off Setup Fee (KES)')
+                    ->numeric()
+                    ->prefix('KES')
+                    ->default(0)
+                    ->helperText('Charged once when a tenant moves onto this plan.'),
+
                 Forms\Components\TextInput::make('max_subscribers')
                     ->numeric()
                     ->nullable()
