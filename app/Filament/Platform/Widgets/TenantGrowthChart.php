@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 
 class TenantGrowthChart extends ChartWidget
 {
-    protected static ?string $heading = 'New Tenants — Last 12 Weeks';
+    protected ?string $heading = 'New Tenants — Last 12 Weeks';
     protected static ?int $sort = 2;
     protected ?string $maxHeight = '260px';
 
