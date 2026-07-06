@@ -6,6 +6,7 @@ use App\Filament\Admin\Resources\SMSResource\Pages;
 use App\Filament\Admin\Resources\SMSResource\RelationManagers;
 use App\Models\SMS;
 use Filament\Forms;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Actions;
@@ -55,14 +56,14 @@ class SMSResource extends Resource
                             ->required()
                             ->tel(),
                     ])
-                    ->hidden(fn (Forms\Get $get) => $get('type') === 'bulk'),
+                    ->hidden(fn (Get $get) => $get('type') === 'bulk'),
 
                 Forms\Components\Select::make('customers')
                     ->multiple()
                     ->relationship('customer', 'name')
                     ->searchable()
                     ->preload()
-                    ->hidden(fn (Forms\Get $get) => $get('type') !== 'bulk'),
+                    ->hidden(fn (Get $get) => $get('type') !== 'bulk'),
 
                 Forms\Components\Textarea::make('message')
                     ->required()
@@ -72,7 +73,7 @@ class SMSResource extends Resource
                 Forms\Components\TextInput::make('recipient')
                     ->tel()
                     ->required()
-                    ->hidden(fn (Forms\Get $get) => $get('type') === 'bulk'),
+                    ->hidden(fn (Get $get) => $get('type') === 'bulk'),
             ]);
     }
 

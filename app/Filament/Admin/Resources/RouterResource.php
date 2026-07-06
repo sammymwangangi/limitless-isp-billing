@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\RouterResource\Pages;
 use App\Models\Router;
 use Filament\Forms;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Actions;
@@ -24,7 +25,7 @@ class RouterResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Router Details')
+                Section::make('Router Details')
                     ->schema([
                         Forms\Components\TextInput::make('name')
                             ->required()
@@ -46,7 +47,7 @@ class RouterResource extends Resource
                             ->default('pppoe'),
                     ])->columns(2),
 
-                Forms\Components\Section::make('API Configuration')
+                Section::make('API Configuration')
                     ->schema([
                         Forms\Components\TextInput::make('api_port')
                             ->required()
@@ -61,7 +62,7 @@ class RouterResource extends Resource
                             ->maxLength(255),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Additional Information')
+                Section::make('Additional Information')
                     ->schema([
                         Forms\Components\TextInput::make('location')
                             ->maxLength(255),

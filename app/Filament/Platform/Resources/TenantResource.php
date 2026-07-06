@@ -9,6 +9,9 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -29,7 +32,7 @@ class TenantResource extends Resource
     public static function form(Schema $form): Schema
     {
         return $form->schema([
-            Forms\Components\Section::make('ISP Details')
+            Section::make('ISP Details')
                 ->schema([
                     Forms\Components\TextInput::make('name')
                         ->required()
@@ -51,7 +54,7 @@ class TenantResource extends Resource
                         ->maxLength(20),
                 ])->columns(2),
 
-            Forms\Components\Section::make('Plan & Status')
+            Section::make('Plan & Status')
                 ->schema([
                     Forms\Components\Select::make('plan')
                         ->options([
@@ -66,17 +69,17 @@ class TenantResource extends Resource
                     Forms\Components\DateTimePicker::make('trial_ends_at')
                         ->label('Trial Ends At')
                         ->nullable()
-                        ->visible(fn(Forms\Get $get) => $get('plan') === 'trial'),
+                        ->visible(fn(Get $get) => $get('plan') === 'trial'),
 
                     Forms\Components\Toggle::make('is_active')
                         ->label('Active')
                         ->default(true),
                 ])->columns(2),
 
-            Forms\Components\Section::make('Credentials (stored in tenant data)')
+            Section::make('Credentials (stored in tenant data)')
                 ->description('These override the platform defaults for this ISP.')
                 ->schema([
-                    Forms\Components\Fieldset::make('MobileSync SMS')
+                    Fieldset::make('MobileSync SMS')
                         ->schema([
                             Forms\Components\TextInput::make('data.mobilesync.api_key')
                                 ->label('API Key')
@@ -88,7 +91,7 @@ class TenantResource extends Resource
                                 ->label('Client ID'),
                         ])->columns(3),
 
-                    Forms\Components\Fieldset::make('M-Pesa / Daraja')
+                    Fieldset::make('M-Pesa / Daraja')
                         ->schema([
                             Forms\Components\TextInput::make('data.daraja.consumer_key')
                                 ->label('Consumer Key')

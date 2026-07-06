@@ -91,10 +91,14 @@ class MpesaCallbackController extends Controller
             if ($status === 'completed') {
                 $subscription = $payment->subscription;
 
+                $validityDays = $subscription->package->validity_days;
+
                 $subscription->update([
                     'status' => 'active',
                     'start_date' => now(),
-                    'end_date' => now()->addDays($subscription->package->validity_days),
+                    'end_date' => now()->addDays($validityDays),
+                    'last_billing_date' => now(),
+                    'next_billing_date' => now()->addDays($validityDays),
                 ]);
 
                 event(new \App\Events\SubscriptionActivated($subscription));

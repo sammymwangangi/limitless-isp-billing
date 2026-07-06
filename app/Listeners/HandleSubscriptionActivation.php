@@ -4,11 +4,24 @@ namespace App\Listeners;
 
 use App\Events\SubscriptionActivated;
 use App\Services\SmsService;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
-class HandleSubscriptionActivation
+class HandleSubscriptionActivation implements ShouldQueue
 {
+    use InteractsWithQueue;
+
+    /**
+     * Provisioning (RADIUS writes + welcome SMS) runs off the M-Pesa callback
+     * request so Safaricom gets a fast response. The tenant context is restored
+     * on the worker by Tenancy's QueueTenancyBootstrapper.
+     */
+    public $tries = 3;
+
+    public $backoff = 30;
+
     protected $smsService;
 
     public function __construct(SmsService $smsService)
@@ -22,15 +35,34 @@ class HandleSubscriptionActivation
         $package = $subscription->package;
 
         try {
-            // Update RADIUS database
+            // A renewal often reactivates a customer who was suspended when their
+            // previous cycle lapsed. Bring the customer record back to active so
+            // it agrees with the now-active subscription.
+            if (! $customer->is_active) {
+                $customer->update(['is_active' => true]);
+            }
+
+            // Update RADIUS database. Key on username + attribute: radcheck holds
+            // several rows per user, so matching on username alone can overwrite
+            // the wrong attribute row.
             DB::connection('radius')->table('radcheck')->updateOrInsert(
-                ['username' => $customer->radius_username],
                 [
+                    'username' => $customer->radius_username,
                     'attribute' => 'Cleartext-Password',
+                ],
+                [
                     'op' => ':=',
                     'value' => $customer->radius_password
                 ]
             );
+
+            // Lift any suspension block left by checkAndSuspendOverdueAccounts,
+            // otherwise a paid-up renewal would still be rejected at PPPoE login.
+            DB::connection('radius')->table('radcheck')
+                ->where('username', $customer->radius_username)
+                ->where('attribute', 'Auth-Type')
+                ->where('value', 'Reject')
+                ->delete();
 
             DB::connection('radius')->table('radreply')->updateOrInsert(
                 [

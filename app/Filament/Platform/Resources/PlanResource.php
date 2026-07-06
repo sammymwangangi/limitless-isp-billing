@@ -7,6 +7,8 @@ use App\Models\Plan;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -24,7 +26,7 @@ class PlanResource extends Resource
     public static function form(Schema $form): Schema
     {
         return $form->schema([
-            Forms\Components\Section::make()->schema([
+            Section::make()->schema([
                 Forms\Components\TextInput::make('name')
                     ->required()
                     ->maxLength(100),
@@ -53,7 +55,7 @@ class PlanResource extends Resource
                     ->label('Monthly Price (KES)')
                     ->numeric()
                     ->prefix('KES')
-                    ->visible(fn(Forms\Get $get) => $get('price_unit') === 'flat'),
+                    ->visible(fn(Get $get) => $get('price_unit') === 'flat'),
 
                 Forms\Components\TextInput::make('max_subscribers')
                     ->numeric()

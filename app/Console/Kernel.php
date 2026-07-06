@@ -26,6 +26,13 @@ class Kernel extends ConsoleKernel
         // Check for service expiry every hour
         $schedule->command('network:check-expiry')->hourly();
 
+        // Send renewal reminders and transition due subscriptions to payment,
+        // across every tenant, once a day.
+        $schedule->command('subscriptions:process-renewals')
+            ->dailyAt('08:00')
+            ->withoutOverlapping()
+            ->appendOutputTo(storage_path('logs/renewals.log'));
+
         // Apply bandwidth rules every minute
         $schedule->command('bandwidth:apply-rules')
             ->everyMinute()

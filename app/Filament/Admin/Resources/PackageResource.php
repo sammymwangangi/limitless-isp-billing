@@ -6,6 +6,7 @@ use App\Filament\Admin\Resources\PackageResource\Pages;
 use App\Filament\Admin\Resources\PackageResource\RelationManagers;
 use App\Models\Package;
 use Filament\Forms;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Actions;
@@ -32,7 +33,7 @@ class PackageResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Package Details')
+                Section::make('Package Details')
                     ->schema([
                         Forms\Components\TextInput::make('name')
                             ->required()
@@ -52,7 +53,7 @@ class PackageResource extends Resource
                             ->required(),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Bandwidth Management')
+                Section::make('Bandwidth Management')
                     ->schema([
                         Forms\Components\TextInput::make('download_speed')
                             ->required()
@@ -79,7 +80,7 @@ class PackageResource extends Resource
                             ->helperText('Speed after data cap is reached'),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Advanced Settings')
+                Section::make('Advanced Settings')
                     ->schema([
                         Forms\Components\Toggle::make('burst_enabled')
                             ->helperText('Allow temporary speed bursts')

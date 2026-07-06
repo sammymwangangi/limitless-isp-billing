@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\IpAddressResource\Pages;
 use App\Models\IpAddress;
 use Filament\Forms;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Actions;
@@ -23,7 +24,7 @@ class IpAddressResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('IP Address Details')
+                Section::make('IP Address Details')
                     ->schema([
                         Forms\Components\Select::make('ip_pool_id')
                             ->relationship('ipPool', 'name')

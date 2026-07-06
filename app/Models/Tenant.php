@@ -59,6 +59,25 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return $this->daraja ?? [];
     }
 
+    /**
+     * Resolve the tenant that owns a given M-Pesa shortcode (paybill/till). Used
+     * by the C2B handler, which only receives a BusinessShortCode. The shortcode
+     * lives inside each tenant's encrypted `daraja` blob, so we cannot query it in
+     * SQL — we decrypt and compare. Fine at ISP-scale tenant counts.
+     */
+    public static function resolveByMpesaShortcode(string $shortcode): ?self
+    {
+        $shortcode = trim($shortcode);
+
+        if ($shortcode === '') {
+            return null;
+        }
+
+        return static::all()->first(
+            fn (self $tenant) => (string) ($tenant->getDarajaCredentials()['shortcode'] ?? '') === $shortcode
+        );
+    }
+
     public function setMobilesyncCredentials(array $credentials): void
     {
         $this->update(['mobilesync' => $credentials]);

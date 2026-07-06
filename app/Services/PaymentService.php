@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Events\SubscriptionActivated;
 use App\Exceptions\DarajaNotConfiguredException;
+use App\Models\Customer;
 use App\Models\MpesaTransaction;
 use App\Models\Payment;
 use App\Models\Subscription;
@@ -169,6 +171,7 @@ class PaymentService
 
                 // Create payment record
                 $payment = Payment::create([
+                    'invoice_id' => $invoice->id,
                     'customer_id' => $subscription->customer_id,
                     'subscription_id' => $subscription->id,
                     'amount' => $amount,
@@ -313,6 +316,7 @@ class PaymentService
             'token' => '/oauth/v1/generate?grant_type=client_credentials',
             'stkpush' => '/mpesa/stkpush/v1/processrequest',
             'status' => '/mpesa/stkpushquery/v1/query',
+            'c2b_register' => '/mpesa/c2b/v1/registerurl',
         ];
 
         return $baseUrl . $endpoints[$type];
@@ -379,5 +383,157 @@ class PaymentService
                 'message' => 'Failed to check payment status',
             ];
         }
+    }
+
+    /**
+     * Register this tenant's C2B validation + confirmation URLs with Safaricom so
+     * paybill payments to their shortcode are delivered to us.
+     */
+    public function registerC2bUrls(): array
+    {
+        $mpesa = $this->mpesa();
+
+        $confirmation = config('services.mpesa.c2b_confirmation_url');
+        $validation = config('services.mpesa.c2b_validation_url');
+
+        if (empty($confirmation) || empty($validation)) {
+            return ['success' => false, 'message' => 'C2B URLs are not configured'];
+        }
+
+        $token = $this->getMpesaToken();
+
+        if (! $token) {
+            return ['success' => false, 'message' => 'Failed to get M-Pesa token'];
+        }
+
+        $response = Http::withToken($token)->post($this->getMpesaEndpoint('c2b_register'), [
+            'ShortCode'       => $mpesa['shortcode'],
+            'ResponseType'    => 'Completed', // complete the payment even if validation times out
+            'ConfirmationURL' => $confirmation,
+            'ValidationURL'   => $validation,
+        ]);
+
+        return [
+            'success' => $response->successful(),
+            'data'    => $response->json(),
+        ];
+    }
+
+    /**
+     * Settle a C2B confirmation into this tenant's books. Matches the payer to a
+     * customer (by the account number they typed, then their phone), records a
+     * completed Payment, and reactivates/extends their subscription if the amount
+     * covers it. Idempotent on the M-Pesa receipt (TransID). Returns the Payment
+     * when matched, or null when no customer could be resolved.
+     *
+     * Must be called with THIS tenant's context initialized.
+     */
+    public function settleC2bPayment(array $data): ?Payment
+    {
+        $transId = (string) ($data['TransID'] ?? '');
+
+        if ($transId === '') {
+            return null;
+        }
+
+        // Idempotency: a retry of the same receipt must not double-credit.
+        $existing = Payment::where('transaction_id', $transId)->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $customer = $this->matchC2bCustomer($data);
+        if (! $customer) {
+            return null; // unmatched — the central ledger still holds the record
+        }
+
+        return $this->recordC2bForCustomer($data, $customer);
+    }
+
+    /**
+     * Create the tenant-side Payment for a C2B receipt attributed to a specific
+     * customer, activating/renewing their subscription when the amount covers it.
+     * Idempotent on the receipt. Shared by automatic matching and by the manual
+     * reconciliation of orphaned payments.
+     */
+    public function recordC2bForCustomer(array $data, Customer $customer): Payment
+    {
+        $transId = (string) ($data['TransID'] ?? '');
+        $amount = (float) ($data['TransAmount'] ?? 0);
+
+        $existing = Payment::where('transaction_id', $transId)->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $subscription = $customer->subscriptions()
+            ->whereIn('status', ['pending_payment', 'suspended', 'expired', 'active'])
+            ->latest()
+            ->first();
+
+        $payment = Payment::create([
+            'customer_id'     => $customer->id,
+            'subscription_id' => $subscription?->id,
+            'amount'          => $amount,
+            'payment_method'  => 'mpesa_c2b',
+            'transaction_id'  => $transId,
+            'status'          => 'completed',
+            'payment_details' => $data,
+            'processed_at'    => now(),
+        ]);
+
+        // Activate/renew when the payment covers a subscription awaiting payment.
+        if (
+            $subscription
+            && in_array($subscription->status, ['pending_payment', 'suspended', 'expired'], true)
+            && $subscription->package
+            && $amount >= (float) $subscription->price
+        ) {
+            $validityDays = $subscription->package->validity_days;
+
+            $subscription->update([
+                'status'            => 'active',
+                'start_date'        => now(),
+                'end_date'          => now()->addDays($validityDays),
+                'last_billing_date' => now(),
+                'next_billing_date' => now()->addDays($validityDays),
+            ]);
+
+            event(new SubscriptionActivated($subscription));
+        }
+
+        return $payment;
+    }
+
+    /**
+     * Resolve the paying customer from a C2B payload: first by the account number
+     * they typed (BillRefNumber → radius_username or phone), then by the paying
+     * MSISDN.
+     */
+    protected function matchC2bCustomer(array $data): ?Customer
+    {
+        $ref = trim((string) ($data['BillRefNumber'] ?? ''));
+
+        if ($ref !== '') {
+            $customer = Customer::where('radius_username', $ref)
+                ->orWhere('phone', $ref)
+                ->orWhere('phone', $this->formatPhoneNumber($ref))
+                ->first();
+
+            if ($customer) {
+                return $customer;
+            }
+        }
+
+        $msisdn = $this->formatPhoneNumber((string) ($data['MSISDN'] ?? ''));
+        if ($msisdn !== '') {
+            $local = '0' . substr($msisdn, 3); // 2547XXXXXXXX -> 07XXXXXXXX
+
+            return Customer::where('phone', $msisdn)
+                ->orWhere('phone', $local)
+                ->first();
+        }
+
+        return null;
     }
 }
