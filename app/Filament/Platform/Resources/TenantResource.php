@@ -181,7 +181,6 @@ class TenantResource extends Resource
                     ),
             ])
             ->actions([
-                Tables\Columns\Layout\Stack::make([]),
                 Actions\EditAction::make(),
                 Actions\Action::make('suspend')
                     ->label('Suspend')
