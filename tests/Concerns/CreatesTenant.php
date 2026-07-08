@@ -17,7 +17,8 @@ trait CreatesTenant
     protected function createTenant(string $slug, array $userAttributes = []): array
     {
         // Defensively clean up any leftover from a previous interrupted test run.
-        DB::statement("DROP DATABASE IF EXISTS `isp_{$slug}`");
+        $prefix = config('tenancy.database.prefix', 'isp_');
+        DB::statement("DROP DATABASE IF EXISTS `{$prefix}{$slug}`");
         Tenant::find($slug)?->delete();
 
         $tenant = Tenant::create([

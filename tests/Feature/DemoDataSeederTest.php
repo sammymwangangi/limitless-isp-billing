@@ -21,7 +21,8 @@ afterEach(function () {
     if (tenancy()->initialized) {
         tenancy()->end();
     }
-    DB::statement('DROP DATABASE IF EXISTS `isp_demo`');
+    $prefix = config('tenancy.database.prefix', 'isp_');
+    DB::statement("DROP DATABASE IF EXISTS `{$prefix}demo`");
 });
 
 test('the demo seeder provisions a complete, realistic tenant', function () {
@@ -51,7 +52,10 @@ test('the demo seeder provisions a complete, realistic tenant', function () {
         ->and(Payment::where('status', 'completed')->count())->toBe(6)
         ->and(Payment::where('status', 'pending')->count())->toBe(2)
         ->and(Router::count())->toBe(2)
-        ->and(Device::count())->toBe(10);
+        ->and(Device::count())->toBe(10)
+        ->and(\App\Models\Voucher::count())->toBe(30)
+        ->and(\App\Models\Voucher::where('status', 'used')->count())->toBe(8)
+        ->and(\App\Models\MacBinding::count())->toBe(3);
 
     tenancy()->end();
 });

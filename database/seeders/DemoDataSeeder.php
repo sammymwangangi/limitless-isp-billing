@@ -18,6 +18,9 @@ use App\Models\Tenant;
 use App\Models\TenantInvoice;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\MacBindingService;
+use App\Services\Radius\RadiusProvisioner;
+use App\Services\VoucherService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -71,7 +74,8 @@ class DemoDataSeeder extends Seeder
     protected function recreateDemoTenant(): Tenant
     {
         // Clean slate so the seeder is re-runnable.
-        DB::statement("DROP DATABASE IF EXISTS `isp_{$this->tenantId}`");
+        $prefix = config('tenancy.database.prefix', 'isp_');
+        DB::statement("DROP DATABASE IF EXISTS `{$prefix}{$this->tenantId}`");
         DB::table('domains')->where('tenant_id', $this->tenantId)->delete();
         DB::table('tenants')->where('id', $this->tenantId)->delete();
         TenantInvoice::where('tenant_id', $this->tenantId)->delete();
@@ -168,10 +172,56 @@ class DemoDataSeeder extends Seeder
             $subscription = $this->seedSubscription($customer, $package, $status);
             $this->seedBillingArtifacts($customer, $subscription, $package, $status, $i);
             $this->seedDevice($customer, $router, $status);
+            $this->syncRadius($customer, $subscription, $package);
         }
 
+        $this->seedVouchers($packages);
+        $this->seedMacBindings($packages);
         $this->seedC2bLedger($packages);
         $this->seedSms();
+    }
+
+    /** Provision active PPPoE customers into RADIUS (no-op if RADIUS unreachable). */
+    protected function syncRadius(Customer $customer, Subscription $subscription, Package $package): void
+    {
+        if ($subscription->status !== 'active') {
+            return;
+        }
+
+        app(RadiusProvisioner::class)->setUser(
+            $customer->radius_username,
+            $customer->radius_password,
+            array_filter([
+                'WISPr-Bandwidth-Max-Up'   => $package->upload_speed,
+                'WISPr-Bandwidth-Max-Down' => $package->download_speed,
+            ]),
+        );
+    }
+
+    /** A batch of hotspot day-pass vouchers, some already redeemed. */
+    protected function seedVouchers(array $packages): void
+    {
+        $service = app(VoucherService::class);
+        $vouchers = $service->generateBatch($packages[0], 30, validityDays: 1);
+
+        foreach ($vouchers->take(8) as $i => $voucher) {
+            $service->redeem($voucher->code, sprintf('AA:BB:CC:F0:00:%02X', $i + 1));
+        }
+    }
+
+    /** A few MAC-bound hotspot devices. */
+    protected function seedMacBindings(array $packages): void
+    {
+        $service = app(MacBindingService::class);
+
+        foreach (range(1, 3) as $i) {
+            $service->bind(
+                sprintf('AA:BB:CC:E0:00:%02X', $i),
+                null,
+                $packages[1],
+                'Bound hotspot device ' . $i,
+            );
+        }
     }
 
     /** @return array<int, Package> */
