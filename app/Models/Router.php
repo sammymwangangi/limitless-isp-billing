@@ -21,11 +21,13 @@ class Router extends Model
         'description',
         'location',
         'status', // active, maintenance, offline
+        'last_checked_at',
     ];
 
     protected $casts = [
         'status' => 'string',
         'type' => 'string',
+        'last_checked_at' => 'datetime',
     ];
 
     public function ipPools(): HasMany

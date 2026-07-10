@@ -57,6 +57,12 @@ class Kernel extends ConsoleKernel
             ->everyMinute()
             ->withoutOverlapping()
             ->appendOutputTo(storage_path('logs/network-health.log'));
+
+        // Probe router reachability across every tenant every 5 minutes
+        $schedule->command('network:monitor-routers')
+            ->everyFiveMinutes()
+            ->withoutOverlapping()
+            ->appendOutputTo(storage_path('logs/router-health.log'));
     }
 
     /**
