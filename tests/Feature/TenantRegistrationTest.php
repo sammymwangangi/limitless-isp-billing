@@ -15,8 +15,9 @@ afterEach(function () use (&$provisionedSlugs) {
         tenancy()->end();
     }
 
+    $prefix = config('tenancy.database.prefix', 'isp_');
     foreach ($provisionedSlugs as $slug) {
-        \Illuminate\Support\Facades\DB::statement("DROP DATABASE IF EXISTS `isp_{$slug}`");
+        \Illuminate\Support\Facades\DB::statement("DROP DATABASE IF EXISTS `{$prefix}{$slug}`");
     }
 
     $provisionedSlugs = [];
