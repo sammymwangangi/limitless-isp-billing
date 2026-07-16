@@ -35,7 +35,12 @@ class MobileSyncProvider implements SmsProvider
         $count = count($parameters);
 
         try {
-            $response = Http::post($this->endpoint, [
+            $response = Http::withOptions([
+                'curl' => [
+                    CURLOPT_SSL_VERIFYHOST => false,
+                    CURLOPT_SSL_VERIFYPEER => false,
+                ],
+            ])->post($this->endpoint, [
                 'SenderId'          => $this->senderId,
                 'MessageParameters' => $parameters,
                 'ApiKey'            => $this->apiKey,
