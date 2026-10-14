@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\DeviceResource\Pages;
 use App\Models\Device;
 use Filament\Forms;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Actions;
@@ -24,7 +25,7 @@ class DeviceResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Device Details')
+                Section::make('Device Details')
                     ->schema([
                         Forms\Components\Select::make('customer_id')
                             ->relationship('customer', 'name')
@@ -43,7 +44,7 @@ class DeviceResource extends Resource
                             ->maxLength(255),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Device Configuration')
+                Section::make('Device Configuration')
                     ->schema([
                         Forms\Components\Select::make('type')
                             ->required()
@@ -73,7 +74,7 @@ class DeviceResource extends Resource
                             ->dehydrateStateUsing(fn ($state) => $state),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Status Information')
+                Section::make('Status Information')
                     ->schema([
                         Forms\Components\Select::make('status')
                             ->required()

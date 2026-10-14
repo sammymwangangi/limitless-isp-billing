@@ -40,6 +40,13 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Separate session for the platform panel so it doesn't
+        // conflict with tenant admin sessions in the same browser.
+        'platform' => [
+            'driver'   => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

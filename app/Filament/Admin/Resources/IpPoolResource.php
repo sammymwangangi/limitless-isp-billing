@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\IpPoolResource\Pages;
 use App\Models\IpPool;
 use Filament\Forms;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Actions;
@@ -22,7 +23,7 @@ class IpPoolResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Pool Configuration')
+                Section::make('Pool Configuration')
                     ->schema([
                         Forms\Components\Select::make('router_id')
                             ->relationship('router', 'name')
@@ -48,7 +49,7 @@ class IpPoolResource extends Resource
                             ->default('active'),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Network Configuration')
+                Section::make('Network Configuration')
                     ->schema([
                         Forms\Components\TextInput::make('network')
                             ->required()
@@ -73,7 +74,7 @@ class IpPoolResource extends Resource
                             ->ipv4(),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Additional Information')
+                Section::make('Additional Information')
                     ->schema([
                         Forms\Components\Textarea::make('description')
                             ->maxLength(65535)

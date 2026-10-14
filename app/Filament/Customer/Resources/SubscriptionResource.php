@@ -7,6 +7,7 @@ use App\Models\Subscription;
 use App\Models\Customer;
 use App\Models\Payment;
 use Filament\Forms;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Actions;
@@ -49,7 +50,7 @@ class SubscriptionResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Subscription Details')
+                Section::make('Subscription Details')
                     ->schema([
                         Forms\Components\TextInput::make('package.name')
                             ->label('Package')

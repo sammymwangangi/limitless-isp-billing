@@ -9,6 +9,8 @@ use Illuminate\Support\Carbon;
 
 class BandwidthUsageChart extends ChartWidget
 {
+    protected static ?int $sort = 22;
+
     protected ?string $heading = 'Network Bandwidth Usage';
     protected ?string $pollingInterval = '15s';
     protected ?string $maxHeight = '300px';

@@ -7,6 +7,7 @@ use App\Models\Package;
 use App\Models\Subscription;
 use App\Models\Customer;
 use Filament\Forms;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -37,7 +38,7 @@ class PackageResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Package Details')
+                Section::make('Package Details')
                     ->schema([
                         Forms\Components\TextInput::make('name')
                             ->required()

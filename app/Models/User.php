@@ -73,6 +73,11 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->type === 'admin' || $this->type === 'staff' || $this->type === 'customer';
+        return match ($panel->getId()) {
+            'platform' => $this->type === 'admin',
+            'admin'    => in_array($this->type, ['admin', 'staff']),
+            'customer' => $this->type === 'customer',
+            default    => false,
+        };
     }
 }

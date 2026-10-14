@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Package;
 use App\Models\Subscription;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Customer;
 use App\Services\PaymentService;
@@ -11,20 +12,31 @@ use Illuminate\Console\Command;
 
 class TestMpesaPayment extends Command
 {
-    protected $signature = 'mpesa:test-payment {phone=254708374149}';
-    protected $description = 'Test M-Pesa payment integration using sandbox environment';
+    protected $signature = 'mpesa:test-payment {tenant} {phone=254708374149}';
+    protected $description = 'Test M-Pesa payment integration using a tenant\'s sandbox credentials';
 
     public function handle()
     {
         $this->info('Testing M-Pesa Payment Integration...');
-        
-        // Verify configuration
-        $this->info('Verifying M-Pesa configuration...');
-        $shortcode = config('services.mpesa.shortcode');
-        $passkey = config('services.mpesa.passkey');
-        
-        if (empty($shortcode) || empty($passkey)) {
-            $this->error('❌ Missing shortcode or passkey!');
+
+        // Resolve and initialize the tenant whose Daraja account we are testing.
+        $tenant = Tenant::find($this->argument('tenant'));
+
+        if (! $tenant) {
+            $this->error("❌ Tenant [{$this->argument('tenant')}] not found!");
+            return 1;
+        }
+
+        tenancy()->initialize($tenant);
+        $this->info("Initialized tenant: {$tenant->id}");
+
+        // Verify the tenant has its own Daraja credentials configured.
+        $this->info('Verifying tenant M-Pesa configuration...');
+        $creds = $tenant->getDarajaCredentials();
+
+        if (empty($creds['shortcode']) || empty($creds['passkey'])) {
+            $this->error('❌ Tenant is missing Daraja shortcode or passkey!');
+            tenancy()->end();
             return 1;
         }
 

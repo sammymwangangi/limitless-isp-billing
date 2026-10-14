@@ -53,6 +53,8 @@ class NetworkHealthService
      */
     protected function measureLatency(string $host): float
     {
+        // Subscriber addresses are tenant-controlled and must never reach a shell.
+        if (! filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) { return -1; }
         try {
             $output = [];
             $returnVar = 0;
@@ -79,6 +81,7 @@ class NetworkHealthService
      */
     protected function measurePacketLoss(string $host): float
     {
+        if (! filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) { return -1; }
         try {
             $output = [];
             $returnVar = 0;
@@ -118,10 +121,7 @@ class NetworkHealthService
         try {
             $router = $device->router;
             
-            $response = Http::timeout(5)->post("http://{$router->ip_address}:{$router->api_port}/api", [
-                'username' => $router->api_username,
-                'password' => $router->api_password,
-                'command' => '/interface/wireless/registration-table/print',
+            $response = app(RouterApi::class)->request($router, '/interface/wireless/registration-table/print', [
                 'query' => "?mac-address={$device->mac_address}",
             ]);
 
@@ -152,10 +152,7 @@ class NetworkHealthService
         try {
             $router = $device->router;
             
-            $response = Http::timeout(5)->post("http://{$router->ip_address}:{$router->api_port}/api", [
-                'username' => $router->api_username,
-                'password' => $router->api_password,
-                'command' => '/interface/print',
+            $response = app(RouterApi::class)->request($router, '/interface/print', [
                 'query' => "?name={$device->username}",
             ]);
 

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Open Wi-Fi portal</title>
+    <style>body{font:18px system-ui;max-width:32rem;margin:15vh auto;padding:24px}button{font:inherit;padding:12px 20px}</style>
+</head>
+<body>
+    <h1>Opening your Wi-Fi portal…</h1>
+    <form id="portal" action="http://miricho.limitless-isp-billing.test:8080/portal" method="get">
+        <input id="chap-id" type="hidden" name="chap_id">
+        <input id="chap-challenge" type="hidden" name="chap_challenge">
+        <input type="hidden" name="error" value="$(error)">
+        <button type="submit">Open portal</button>
+    </form>
+    <noscript>JavaScript is needed to connect through this portal.</noscript>
+    <script>
+        // RouterOS emits octal-escaped bytes. This classic (non-module) script
+        // decodes them before passing an unambiguous hex challenge to Laravel.
+        function hexBytes(value) {
+            return Array.from(value, function (byte) {
+                return byte.charCodeAt(0).toString(16).padStart(2, '0');
+            }).join('');
+        }
+        document.getElementById('chap-id').value = hexBytes('$(chap-id)');
+        document.getElementById('chap-challenge').value = hexBytes('$(chap-challenge)');
+        document.getElementById('portal').submit();
+    </script>
+</body>
+</html>

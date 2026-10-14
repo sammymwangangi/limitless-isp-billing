@@ -48,6 +48,8 @@ return [
         'passkey' => env('MPESA_PASSKEY'),
         'env' => env('MPESA_ENV', 'sandbox'),
         'callback_url' => env('MPESA_CALLBACK_URL'),
+        'c2b_confirmation_url' => env('MPESA_C2B_CONFIRMATION_URL'),
+        'c2b_validation_url' => env('MPESA_C2B_VALIDATION_URL'),
     ],
 
 ];

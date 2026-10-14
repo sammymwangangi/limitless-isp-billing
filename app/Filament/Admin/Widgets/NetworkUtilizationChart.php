@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class NetworkUtilizationChart extends ChartWidget
 {
+    protected static ?int $sort = 23;
+
     protected ?string $heading = 'Network Utilization';
     protected ?string $pollingInterval = '15s';
     protected ?string $maxHeight = '300px';

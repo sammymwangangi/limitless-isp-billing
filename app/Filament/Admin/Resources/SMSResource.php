@@ -6,6 +6,7 @@ use App\Filament\Admin\Resources\SMSResource\Pages;
 use App\Filament\Admin\Resources\SMSResource\RelationManagers;
 use App\Models\SMS;
 use Filament\Forms;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Resources\Resource;
 use Filament\Actions;
@@ -14,7 +15,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use App\Services\SMSService;
+use App\Services\SmsService;
 
 class SMSResource extends Resource
 {
@@ -55,14 +56,14 @@ class SMSResource extends Resource
                             ->required()
                             ->tel(),
                     ])
-                    ->hidden(fn (Forms\Get $get) => $get('type') === 'bulk'),
+                    ->hidden(fn (Get $get) => $get('type') === 'bulk'),
 
                 Forms\Components\Select::make('customers')
                     ->multiple()
                     ->relationship('customer', 'name')
                     ->searchable()
                     ->preload()
-                    ->hidden(fn (Forms\Get $get) => $get('type') !== 'bulk'),
+                    ->hidden(fn (Get $get) => $get('type') !== 'bulk'),
 
                 Forms\Components\Textarea::make('message')
                     ->required()
@@ -72,7 +73,7 @@ class SMSResource extends Resource
                 Forms\Components\TextInput::make('recipient')
                     ->tel()
                     ->required()
-                    ->hidden(fn (Forms\Get $get) => $get('type') === 'bulk'),
+                    ->hidden(fn (Get $get) => $get('type') === 'bulk'),
             ]);
     }
 
@@ -158,7 +159,7 @@ class SMSResource extends Resource
                     ->requiresConfirmation()
                     ->visible(fn (SMS $record): bool => $record->status === 'failed')
                     ->action(function (SMS $record): void {
-                        $smsService = new SMSService();
+                        $smsService = new SmsService();
                         $smsService->sendSMS($record);
                     }),
                 Actions\ViewAction::make(),
@@ -171,7 +172,7 @@ class SMSResource extends Resource
                         ->color('warning')
                         ->requiresConfirmation()
                         ->action(function (Collection $records): void {
-                            $smsService = new SMSService();
+                            $smsService = new SmsService();
                             $records->each(function (SMS $record) use ($smsService) {
                                 if ($record->status === 'failed') {
                                     $smsService->sendSMS($record);
