@@ -52,12 +52,12 @@ test('binding a MAC creates the record and a RADIUS user with bandwidth', functi
         ->and($binding->status)->toBe('active');
 
     $pw = DB::connection('radius')->table('radcheck')
-        ->where('username', 'AA:BB:CC:11:22:33')->where('attribute', 'Cleartext-Password')->value('value');
+        ->where('username', \App\Services\Radius\RadiusIdentity::username('AA:BB:CC:11:22:33'))->where('attribute', 'Cleartext-Password')->value('value');
     expect($pw)->toBe('AA:BB:CC:11:22:33');
 
     $down = DB::connection('radius')->table('radreply')
-        ->where('username', 'AA:BB:CC:11:22:33')->where('attribute', 'WISPr-Bandwidth-Max-Down')->value('value');
-    expect($down)->toBe('8');
+        ->where('username', \App\Services\Radius\RadiusIdentity::username('AA:BB:CC:11:22:33'))->where('attribute', 'WISPr-Bandwidth-Max-Down')->value('value');
+    expect($down)->toBe('8000000');
 
     $this->destroyTenant($tenant);
 });
@@ -70,7 +70,7 @@ test('unbinding removes the RADIUS user and the record', function () {
     app(MacBindingService::class)->unbind($binding);
 
     expect(MacBinding::where('mac_address', 'AA:BB:CC:DD:EE:FF')->exists())->toBeFalse()
-        ->and(DB::connection('radius')->table('radcheck')->where('username', 'AA:BB:CC:DD:EE:FF')->exists())->toBeFalse();
+        ->and(DB::connection('radius')->table('radcheck')->where('username', \App\Services\Radius\RadiusIdentity::username('AA:BB:CC:DD:EE:FF'))->exists())->toBeFalse();
 
     $this->destroyTenant($tenant);
 });
@@ -83,7 +83,7 @@ test('blocking a MAC revokes RADIUS access but keeps the record', function () {
     app(MacBindingService::class)->block($binding);
 
     expect($binding->fresh()->status)->toBe('blocked')
-        ->and(DB::connection('radius')->table('radcheck')->where('username', 'AA:BB:CC:DD:EE:FF')->exists())->toBeFalse();
+        ->and(DB::connection('radius')->table('radcheck')->where('username', \App\Services\Radius\RadiusIdentity::username('AA:BB:CC:DD:EE:FF'))->exists())->toBeFalse();
 
     $this->destroyTenant($tenant);
 });

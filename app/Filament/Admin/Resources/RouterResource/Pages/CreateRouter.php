@@ -10,6 +10,11 @@ class CreateRouter extends CreateRecord
 {
     protected static string $resource = RouterResource::class;
 
+    protected function handleRecordCreation(array $data): \Illuminate\Database\Eloquent\Model
+    {
+        return app(\App\Services\RouterRegistration::class)->save($data);
+    }
+
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');

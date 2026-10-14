@@ -7,13 +7,14 @@ use App\Filament\Admin\Pages\ProfileBranding;
 use App\Filament\Admin\Pages\SmsPreferences;
 use App\Filament\Admin\Resources\CustomerResource;
 use App\Filament\Admin\Resources\PackageResource;
+use App\Filament\Admin\Resources\RouterResource;
+use App\Filament\Admin\Pages\GettingStarted;
 use App\Services\Onboarding\OnboardingChecklist;
 use Filament\Widgets\Widget;
 
 /**
- * Activation checklist shown at the top of the dashboard until every step is
- * complete. Completion is derived from real tenant state; each step deep-links
- * to the page/resource that completes it.
+ * Saved settings checklist. Keep the guide available after setup; saved settings
+ * are not evidence that real network and payment tests have passed.
  */
 class OnboardingChecklistWidget extends Widget
 {
@@ -24,7 +25,7 @@ class OnboardingChecklistWidget extends Widget
     protected string $view = 'filament.admin.widgets.onboarding-checklist';
 
     /**
-     * Hide the card once onboarding is complete.
+     * Show the guide for an initialized tenant, including after setup.
      */
     public static function canView(): bool
     {
@@ -32,7 +33,7 @@ class OnboardingChecklistWidget extends Widget
             return false;
         }
 
-        return ! OnboardingChecklist::forCurrentTenant()->isComplete();
+        return true;
     }
 
     /**
@@ -48,6 +49,7 @@ class OnboardingChecklistWidget extends Widget
             OnboardingChecklist::STEP_PAYMENTS   => PaymentMethodSettings::getUrl(),
             OnboardingChecklist::STEP_PLAN       => PackageResource::getUrl('create'),
             OnboardingChecklist::STEP_SUBSCRIBER => CustomerResource::getUrl('create'),
+            OnboardingChecklist::STEP_ROUTER     => RouterResource::getUrl('index'),
         ];
 
         $steps = array_map(function (array $step) use ($urls) {
@@ -61,6 +63,7 @@ class OnboardingChecklistWidget extends Widget
             'completedCount'  => $checklist->completedCount(),
             'totalCount'      => $checklist->totalCount(),
             'percentComplete' => $checklist->percentComplete(),
+            'guideUrl' => GettingStarted::getUrl(),
         ];
     }
 }

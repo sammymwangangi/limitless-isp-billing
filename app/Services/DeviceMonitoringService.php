@@ -18,10 +18,7 @@ class DeviceMonitoringService
             $router = $device->router;
             
             // Make API request to router to check device status
-            $response = Http::timeout(5)->post("http://{$router->ip_address}:{$router->api_port}/api", [
-                'username' => $router->api_username,
-                'password' => $router->api_password,
-                'command' => '/ppp/active/print',
+            $response = app(RouterApi::class)->request($router, '/ppp/active/print', [
                 'query' => "?name={$device->username}",
             ]);
 
@@ -84,10 +81,7 @@ class DeviceMonitoringService
             $router = $device->router;
             
             // Make API request to router to get ping statistics
-            $response = Http::timeout(5)->post("http://{$router->ip_address}:{$router->api_port}/api", [
-                'username' => $router->api_username,
-                'password' => $router->api_password,
-                'command' => '/ping',
+            $response = app(RouterApi::class)->request($router, '/ping', [
                 'address' => $device->ip_address,
                 'count' => 1
             ]);
@@ -119,10 +113,7 @@ class DeviceMonitoringService
             $router = $device->router;
             
             // Make API request to router to get bandwidth usage
-            $response = Http::timeout(5)->post("http://{$router->ip_address}:{$router->api_port}/api", [
-                'username' => $router->api_username,
-                'password' => $router->api_password,
-                'command' => '/interface/monitor-traffic',
+            $response = app(RouterApi::class)->request($router, '/interface/monitor-traffic', [
                 'interface' => $device->username,
                 'once' => '',
             ]);
@@ -174,10 +165,7 @@ class DeviceMonitoringService
             $router = $device->router;
             
             // Make API request to router to get signal strength
-            $response = Http::timeout(5)->post("http://{$router->ip_address}:{$router->api_port}/api", [
-                'username' => $router->api_username,
-                'password' => $router->api_password,
-                'command' => '/interface/wireless/registration-table/print',
+            $response = app(RouterApi::class)->request($router, '/interface/wireless/registration-table/print', [
                 'query' => "?mac-address={$device->mac_address}",
             ]);
 
@@ -202,10 +190,7 @@ class DeviceMonitoringService
             $router = $device->router;
             
             // Make API request to router to get interface details
-            $response = Http::timeout(5)->post("http://{$router->ip_address}:{$router->api_port}/api", [
-                'username' => $router->api_username,
-                'password' => $router->api_password,
-                'command' => '/interface/print',
+            $response = app(RouterApi::class)->request($router, '/interface/print', [
                 'query' => "?running=true",
             ]);
 

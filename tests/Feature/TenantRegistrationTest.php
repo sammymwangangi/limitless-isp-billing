@@ -78,7 +78,25 @@ test('valid registration redirects to the tenant admin panel', function () use (
     ]);
 
     $response->assertRedirect();
-    expect($response->headers->get('Location'))->toContain('cloudisp');
+    expect($response->headers->get('Location'))->toContain('cloudisp.')
+        ->toEndWith('/admin/getting-started');
+});
+
+test('registration rejects reserved or invalid DNS labels before provisioning', function (string $slug) {
+    $this->post('/register', [
+        'name' => 'ISP', 'slug' => $slug, 'email' => 'admin@example.test',
+        'password' => 'Secret1234!', 'password_confirmation' => 'Secret1234!',
+    ])->assertSessionHasErrors('slug');
+    expect(Tenant::find($slug))->toBeNull();
+})->with(['api', 'platform', '-bad', 'bad-', 'bad_name', 'Uppercase']);
+
+test('signup uses the configured domain and preserves HTTPS', function () use (&$provisionedSlugs) {
+    $provisionedSlugs[] = 'secureisp';
+    config(['platform.domain' => 'billing.example', 'app.url' => 'https://billing.example']);
+    $this->post('/register', [
+        'name' => 'Secure ISP', 'slug' => 'secureisp', 'email' => 'admin@secureisp.test',
+        'password' => 'Secret1234!', 'password_confirmation' => 'Secret1234!',
+    ])->assertRedirect('https://secureisp.billing.example/admin/getting-started');
 });
 
 test('registration fails when required fields are missing', function () {

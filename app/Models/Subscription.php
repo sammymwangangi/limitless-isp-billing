@@ -37,8 +37,8 @@ class Subscription extends Model
     ];
 
     protected $casts = [
-        'start_date' => 'date',
-        'end_date' => 'date',
+        'start_date' => 'datetime',
+        'end_date' => 'datetime',
         'next_billing_date' => 'datetime',
         'last_billing_date' => 'datetime',
         'price' => 'decimal:2',

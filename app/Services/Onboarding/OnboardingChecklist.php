@@ -4,6 +4,7 @@ namespace App\Services\Onboarding;
 
 use App\Models\Customer;
 use App\Models\Package;
+use App\Models\Router;
 use App\Models\Tenant;
 use App\Services\Sms\SmsProviderFactory;
 
@@ -20,6 +21,7 @@ class OnboardingChecklist
     public const STEP_PAYMENTS = 'payments';
     public const STEP_PLAN = 'plan';
     public const STEP_SUBSCRIBER = 'subscriber';
+    public const STEP_ROUTER = 'router';
 
     public function __construct(protected Tenant $tenant) {}
 
@@ -35,27 +37,28 @@ class OnboardingChecklist
     }
 
     /**
-     * @return array<int, array{key: string, label: string, description: string, completed: bool}>
+     * @return array<int, array{key: string, label: string, description: string, completed: bool, required: bool}>
      */
     public function steps(): array
     {
         return [
             $this->step(self::STEP_BRANDING, 'Set your name & logo', 'Add your ISP name and upload a logo.', $this->brandingComplete()),
-            $this->step(self::STEP_SMS, 'Configure SMS', 'Connect your SMS gateway and Sender ID.', $this->smsComplete()),
-            $this->step(self::STEP_PAYMENTS, 'Configure M-Pesa (Daraja)', 'Add your Daraja Paybill credentials.', $this->darajaComplete()),
+            $this->step(self::STEP_ROUTER, 'Register your MikroTik', 'Add the router that will provide your customers with internet. Registration is followed by a connection test.', Router::query()->exists()),
+            $this->step(self::STEP_PAYMENTS, 'Set up subscriber payments', 'Save your M-Pesa credentials, then complete a test payment to check that access activates.', $this->darajaComplete()),
             $this->step(self::STEP_PLAN, 'Create your first plan', 'Define a package your subscribers can buy.', $this->planComplete()),
             $this->step(self::STEP_SUBSCRIBER, 'Add your first subscriber', 'Onboard a customer to start billing.', $this->subscriberComplete()),
+            $this->step(self::STEP_SMS, 'Set up SMS (optional)', 'Send payment and expiry notifications to your customers.', $this->smsComplete(), false),
         ];
     }
 
     public function completedCount(): int
     {
-        return count(array_filter($this->steps(), fn ($step) => $step['completed']));
+        return count(array_filter($this->steps(), fn ($step) => $step['required'] && $step['completed']));
     }
 
     public function totalCount(): int
     {
-        return count($this->steps());
+        return count(array_filter($this->steps(), fn ($step) => $step['required']));
     }
 
     public function isComplete(): bool
@@ -97,19 +100,19 @@ class OnboardingChecklist
 
     protected function planComplete(): bool
     {
-        return Package::query()->exists();
+        return Package::query()->where('is_active', true)->exists();
     }
 
     protected function subscriberComplete(): bool
     {
-        return Customer::query()->exists();
+        return Customer::query()->where('is_active', true)->exists();
     }
 
     /**
-     * @return array{key: string, label: string, description: string, completed: bool}
+     * @return array{key: string, label: string, description: string, completed: bool, required: bool}
      */
-    protected function step(string $key, string $label, string $description, bool $completed): array
+    protected function step(string $key, string $label, string $description, bool $completed, bool $required = true): array
     {
-        return compact('key', 'label', 'description', 'completed');
+        return compact('key', 'label', 'description', 'completed', 'required');
     }
 }

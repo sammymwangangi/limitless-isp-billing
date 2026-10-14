@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
 class TenantRegistrationController extends Controller
@@ -20,8 +21,8 @@ class TenantRegistrationController extends Controller
     {
         $validated = $request->validate([
             'name'     => ['required', 'string', 'max:255'],
-            'slug'     => ['required', 'string', 'max:63', 'alpha_dash', 'lowercase',
-                           'unique:tenants,id'],
+            'slug'     => ['required', 'string', 'max:63', 'regex:/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/',
+                           Rule::notIn(config('platform.reserved_subdomains')), 'unique:tenants,id'],
             'email'    => ['required', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'phone'    => ['nullable', 'string', 'max:20'],
@@ -62,8 +63,9 @@ class TenantRegistrationController extends Controller
 
         tenancy()->end();
 
-        $centralDomain = env('CENTRAL_DOMAIN', 'limitless.co.ke');
-        $dashboardUrl = 'http://' . $validated['slug'] . '.' . $centralDomain . '/admin';
+        $centralDomain = config('platform.domain');
+        $scheme = app()->environment('production') ? 'https' : (parse_url(config('app.url'), PHP_URL_SCHEME) ?: 'http');
+        $dashboardUrl = $scheme . '://' . $validated['slug'] . '.' . $centralDomain . '/admin/getting-started';
 
         return redirect()
             ->to($dashboardUrl)

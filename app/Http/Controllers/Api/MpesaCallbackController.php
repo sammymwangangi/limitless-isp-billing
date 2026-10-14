@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\SubscriptionActivated;
 use App\Http\Controllers\Controller;
 use App\Models\MpesaTransaction;
 use App\Models\Payment;
 use App\Models\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class MpesaCallbackController extends Controller
@@ -14,7 +16,7 @@ class MpesaCallbackController extends Controller
     public function handleCallback(Request $request)
     {
         Log::info('M-Pesa callback received', [
-            'url'     => $request->fullUrl(),
+            'url' => $request->fullUrl(),
             'payload' => $request->all(),
         ]);
 
@@ -47,7 +49,7 @@ class MpesaCallbackController extends Controller
         if (! $tenant) {
             Log::error('M-Pesa callback references a missing tenant', [
                 'checkout_request_id' => $checkoutRequestId,
-                'tenant_id'           => $registry->tenant_id,
+                'tenant_id' => $registry->tenant_id,
             ]);
 
             return response()->json(['message' => 'Tenant not found'], 404);
@@ -56,65 +58,87 @@ class MpesaCallbackController extends Controller
         tenancy()->initialize($tenant);
 
         try {
-            $payment = Payment::where('payment_method', 'mpesa')
-                ->where('transaction_id', $checkoutRequestId)
-                ->first();
+            return DB::transaction(function () use ($checkoutRequestId, $resultCode, $data, $registry, $tenant) {
+                $payment = Payment::where('payment_method', 'mpesa')
+                    ->where('transaction_id', $checkoutRequestId)
+                    ->lockForUpdate()
+                    ->first();
 
-            // Cross-tenant guard: the CheckoutRequestID is registered to this
-            // tenant, so the payment MUST exist in this tenant's database. If it
-            // does not, we refuse to touch anything — a callback can never settle
-            // a payment that belongs to a different tenant.
-            if (! $payment) {
-                Log::warning('M-Pesa callback matched registry but payment missing in tenant DB', [
-                    'tenant'              => $tenant->id,
-                    'checkout_request_id' => $checkoutRequestId,
+                // Cross-tenant guard: the CheckoutRequestID is registered to this
+                // tenant, so the payment MUST exist in this tenant's database. If it
+                // does not, we refuse to touch anything — a callback can never settle
+                // a payment that belongs to a different tenant.
+                if (! $payment) {
+                    Log::warning('M-Pesa callback matched registry but payment missing in tenant DB', [
+                        'tenant' => $tenant->id,
+                        'checkout_request_id' => $checkoutRequestId,
+                    ]);
+
+                    return response()->json(['message' => 'Payment not found'], 404);
+                }
+
+                // Safaricom retries callbacks. A terminal payment is immutable, so
+                // a repeat cannot reset the subscriber's expiry a second time.
+                if (in_array($payment->status, ['completed', 'failed'], true)) {
+                    return response()->json(['message' => 'Callback already processed']);
+                }
+
+                $status = (string) $resultCode === '0' ? 'completed' : 'failed';
+
+                if ($status === 'completed' && ! $this->matchesSuccessfulPayment(
+                    $data['Body']['stkCallback'] ?? [], $payment, $registry,
+                )) {
+                    Log::warning('M-Pesa callback failed receipt or amount validation', [
+                        'tenant' => $tenant->id, 'checkout_request_id' => $checkoutRequestId,
+                    ]);
+
+                    return response()->json(['message' => 'Callback validation failed'], 422);
+                }
+
+                $payment->update([
+                    'status' => $status,
+                    'processed_at' => now(),
+                    'payment_details' => array_merge(
+                        $payment->payment_details ?? [],
+                        ['callback_data' => $data]
+                    ),
                 ]);
 
-                return response()->json(['message' => 'Payment not found'], 404);
-            }
-
-            $status = $resultCode === 0 ? 'completed' : 'failed';
-
-            $payment->update([
-                'status' => $status,
-                'payment_details' => array_merge(
-                    $payment->payment_details ?? [],
-                    ['callback_data' => $data]
-                ),
-            ]);
-
-            $registry->update([
-                'status'      => $status,
-                'result_code' => $resultCode,
-            ]);
-
-            if ($status === 'completed') {
-                $subscription = $payment->subscription;
-
-                $validityDays = $subscription->package->validity_days;
-
-                $subscription->update([
-                    'status' => 'active',
-                    'start_date' => now(),
-                    'end_date' => now()->addDays($validityDays),
-                    'last_billing_date' => now(),
-                    'next_billing_date' => now()->addDays($validityDays),
+                $registry->update([
+                    'status' => $status,
+                    'result_code' => $resultCode,
                 ]);
 
-                event(new \App\Events\SubscriptionActivated($subscription));
-            }
+                if ($status === 'completed') {
+                    $subscription = $payment->subscription;
 
-            Log::info('M-Pesa callback processed', [
-                'tenant'      => $tenant->id,
-                'payment_id'  => $payment->id,
-                'status'      => $status,
-                'result_code' => $resultCode,
-            ]);
+                    $validityDays = $subscription->package->validity_days;
 
-            return response()->json(['message' => 'Callback processed successfully']);
+                    $subscription->update([
+                        'status' => 'active',
+                        'start_date' => now(),
+                        'end_date' => now()->addDays($validityDays),
+                        'last_billing_date' => now(),
+                        'next_billing_date' => now()->addDays($validityDays),
+                    ]);
+
+                    // A queue worker must not provision RADIUS until the
+                    // payment and subscription commit successfully.
+                    DB::afterCommit(fn () => event(new SubscriptionActivated($subscription)));
+                }
+
+                Log::info('M-Pesa callback processed', [
+                    'tenant' => $tenant->id,
+                    'payment_id' => $payment->id,
+                    'status' => $status,
+                    'result_code' => $resultCode,
+                ]);
+
+                return response()->json(['message' => 'Callback processed successfully']);
+            });
         } catch (\Throwable $e) {
-            Log::error('M-Pesa callback processing failed: ' . $e->getMessage(), [
-                'tenant'              => $tenant->id,
+            Log::error('M-Pesa callback processing failed: '.$e->getMessage(), [
+                'tenant' => $tenant->id,
                 'checkout_request_id' => $checkoutRequestId,
             ]);
 
@@ -122,5 +146,24 @@ class MpesaCallbackController extends Controller
         } finally {
             tenancy()->end();
         }
+    }
+
+    /** A successful STK callback must confirm both the issued amount and a receipt. */
+    private function matchesSuccessfulPayment(array $callback, Payment $payment, MpesaTransaction $registry): bool
+    {
+        $items = collect(data_get($callback, 'CallbackMetadata.Item', []))
+            ->filter(fn ($item) => is_array($item))
+            ->keyBy(fn (array $item) => $item['Name'] ?? '');
+        $receipt = $items->get('MpesaReceiptNumber')['Value'] ?? null;
+        $amount = $items->get('Amount')['Value'] ?? null;
+
+        if (! is_string($receipt) || trim($receipt) === '' || ! is_numeric($amount)) {
+            return false;
+        }
+
+        $reported = round((float) $amount, 2);
+
+        return $reported === round((float) $payment->amount, 2)
+            && $reported === round((float) $registry->amount, 2);
     }
 }

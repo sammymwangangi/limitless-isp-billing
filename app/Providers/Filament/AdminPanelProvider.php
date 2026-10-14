@@ -2,6 +2,13 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Admin\Pages\CaptivePortalSettings;
+use App\Filament\Admin\Pages\NetworkTopology;
+use App\Filament\Admin\Pages\PaymentMethodSettings;
+use App\Filament\Admin\Pages\ProfileBranding;
+use App\Filament\Admin\Pages\SmsPreferences;
+use App\Http\Middleware\EnsureTenantIsActive;
+use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -16,11 +23,11 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use App\Http\Middleware\EnsureTenantIsActive;
+use Spatie\Permission\Middleware\RoleMiddleware;
 use Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
-use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -36,7 +43,15 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::Indigo,
                 'secondary' => Color::Slate,
             ])
-            ->brandName('ISP Billing System')
+            ->brandName(fn (): string => (string) (tenant('name') ?: 'ISP Billing System'))
+            ->brandLogo(function (): ?string {
+                $logo = tenant('logo');
+
+                return is_string($logo) && $logo !== ''
+                    ? Storage::disk('public')->url($logo)
+                    : null;
+            })
+            ->brandLogoHeight('2.5rem')
             ->navigationGroups([
                 'Client Services',
                 'Communications',
@@ -50,10 +65,12 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
                 Pages\Dashboard::class,
-                \App\Filament\Admin\Pages\NetworkTopology::class,
-                \App\Filament\Admin\Pages\ProfileBranding::class,
-                \App\Filament\Admin\Pages\PaymentMethodSettings::class,
-                \App\Filament\Admin\Pages\SmsPreferences::class,
+                \App\Filament\Admin\Pages\GettingStarted::class,
+                NetworkTopology::class,
+                ProfileBranding::class,
+                CaptivePortalSettings::class,
+                PaymentMethodSettings::class,
+                SmsPreferences::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Admin/Widgets'), for: 'App\\Filament\\Admin\\Widgets')
             // ->widgets([
@@ -75,7 +92,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-                \Spatie\Permission\Middleware\RoleMiddleware::class . ':super-admin|admin|staff',
+                RoleMiddleware::class.':super-admin|admin|staff',
                 EnsureTenantIsActive::class,
             ])
             ->authGuard('web')

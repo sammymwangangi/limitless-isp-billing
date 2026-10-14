@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Customer;
+use App\Models\Device;
 use App\Models\Subscription;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -114,7 +115,7 @@ class RadiusService
             
             // Check existing entries
             $existingEntries = $this->radiusDb->table('radcheck')
-                ->where('username', $customer->radius_username)
+                ->where('username', \App\Services\Radius\RadiusIdentity::username($customer->radius_username))
                 ->get();
             Log::info("Existing radcheck entries for {$customer->radius_username}: " . count($existingEntries));
             foreach($existingEntries as $entry) {
@@ -126,7 +127,7 @@ class RadiusService
             $this->radiusDb->table('radcheck')
                 ->updateOrInsert(
                     [
-                        'username' => $customer->radius_username,
+                        'username' => \App\Services\Radius\RadiusIdentity::username($customer->radius_username),
                         'attribute' => 'Cleartext-Password'
                     ],
                     [
@@ -141,7 +142,7 @@ class RadiusService
                 $this->radiusDb->table('radcheck')
                     ->updateOrInsert(
                         [
-                            'username' => $customer->radius_username,
+                            'username' => \App\Services\Radius\RadiusIdentity::username($customer->radius_username),
                             'attribute' => 'Auth-Type'
                         ],
                         [
@@ -153,7 +154,7 @@ class RadiusService
                 Log::info("Customer {$customer->radius_username} is active, removing any Auth-Type=Reject entries");
                 // Remove any reject entries if customer is active
                 $deleted = $this->radiusDb->table('radcheck')
-                    ->where('username', $customer->radius_username)
+                    ->where('username', \App\Services\Radius\RadiusIdentity::username($customer->radius_username))
                     ->where('attribute', 'Auth-Type')
                     ->where('value', 'Reject')
                     ->delete();
@@ -162,7 +163,7 @@ class RadiusService
             
             // Verify final state
             $finalEntries = $this->radiusDb->table('radcheck')
-                ->where('username', $customer->radius_username)
+                ->where('username', \App\Services\Radius\RadiusIdentity::username($customer->radius_username))
                 ->get();
             Log::info("Final radcheck entries for {$customer->radius_username}: " . count($finalEntries));
             foreach($finalEntries as $entry) {
@@ -189,11 +190,11 @@ class RadiusService
 
         try {
             $usage = $this->radiusDb->table('radacct')
-                ->where('username', $customer->radius_username)
+                ->where('username', \App\Services\Radius\RadiusIdentity::username($customer->radius_username))
                 ->where('acctstoptime', '>=', now()->startOfMonth())
                 ->sum('acctinputoctets') + 
                 $this->radiusDb->table('radacct')
-                ->where('username', $customer->radius_username)
+                ->where('username', \App\Services\Radius\RadiusIdentity::username($customer->radius_username))
                 ->where('acctstoptime', '>=', now()->startOfMonth())
                 ->sum('acctoutputoctets');
 
@@ -273,7 +274,7 @@ class RadiusService
             $this->radiusDb->table('radcheck')
                 ->updateOrInsert(
                     [
-                        'username' => $device->username,
+                        'username' => \App\Services\Radius\RadiusIdentity::username($device->username),
                         'attribute' => 'Cleartext-Password'
                     ],
                     [
@@ -288,7 +289,7 @@ class RadiusService
                     $this->radiusDb->table('radreply')
                         ->updateOrInsert(
                             [
-                                'username' => $device->username,
+                                'username' => \App\Services\Radius\RadiusIdentity::username($device->username),
                                 'attribute' => $attribute
                             ],
                             [
@@ -320,7 +321,7 @@ class RadiusService
             $this->radiusDb->table('radcheck')
                 ->updateOrInsert(
                     [
-                        'username' => $device->username,
+                        'username' => \App\Services\Radius\RadiusIdentity::username($device->username),
                         'attribute' => 'Auth-Type'
                     ],
                     [
@@ -349,7 +350,7 @@ class RadiusService
         try {
             // Remove any reject entries
             $this->radiusDb->table('radcheck')
-                ->where('username', $device->username)
+                ->where('username', \App\Services\Radius\RadiusIdentity::username($device->username))
                 ->where('attribute', 'Auth-Type')
                 ->where('value', 'Reject')
                 ->delete();
@@ -374,7 +375,7 @@ class RadiusService
                     $this->radiusDb->raw('DATE(acctstarttime) as date'),
                     $this->radiusDb->raw('SUM(acctinputoctets + acctoutputoctets) as total_bytes')
                 )
-                ->where('username', $customer->radius_username)
+                ->where('username', \App\Services\Radius\RadiusIdentity::username($customer->radius_username))
                 ->where('acctstarttime', '>=', now()->subDays($days))
                 ->groupBy('date')
                 ->orderBy('date', 'asc')
@@ -399,7 +400,7 @@ class RadiusService
                 $this->radiusDb->table('radreply')
                     ->updateOrInsert(
                         [
-                            'username' => $device->username,
+                            'username' => \App\Services\Radius\RadiusIdentity::username($device->username),
                             'attribute' => $attribute
                         ],
                         [
@@ -427,7 +428,7 @@ class RadiusService
 
         try {
             return $this->radiusDb->table('radacct')
-                ->where('username', $device->username)
+                ->where('username', \App\Services\Radius\RadiusIdentity::username($device->username))
                 ->whereNull('acctstoptime')
                 ->get([
                     'radacctid',
@@ -449,23 +450,9 @@ class RadiusService
      */
     public function terminateSession(int $sessionId): bool
     {
-        if (!$this->radiusDb) {
-            return false;
-        }
-
-        try {
-            $this->radiusDb->table('radacct')
-                ->where('radacctid', $sessionId)
-                ->update([
-                    'acctstoptime' => now(),
-                    'acctterminatecause' => 'Admin-Reset'
-                ]);
-
-            return true;
-        } catch (\Exception $e) {
-            Log::error('Failed to terminate session: ' . $e->getMessage());
-            return false;
-        }
+        // Changing accounting rows does not disconnect a router session.
+        // Keep this fail-closed until an authenticated Disconnect-ACK is handled.
+        return false;
     }
 
     /**
@@ -482,7 +469,7 @@ class RadiusService
             $this->radiusDb->table('radreply')
                 ->updateOrInsert(
                     [
-                        'username' => $device->username,
+                        'username' => \App\Services\Radius\RadiusIdentity::username($device->username),
                         'attribute' => 'WISPr-Bandwidth-Max-Up'
                     ],
                     [
@@ -495,7 +482,7 @@ class RadiusService
             $this->radiusDb->table('radreply')
                 ->updateOrInsert(
                     [
-                        'username' => $device->username,
+                        'username' => \App\Services\Radius\RadiusIdentity::username($device->username),
                         'attribute' => 'WISPr-Bandwidth-Max-Down'
                     ],
                     [

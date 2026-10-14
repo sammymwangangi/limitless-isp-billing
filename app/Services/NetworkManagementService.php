@@ -24,25 +24,7 @@ class NetworkManagementService
      */
     public function manageRouter(array $data, ?Router $router = null): Router
     {
-        try {
-            // Test router connection before saving
-            $response = Http::timeout(5)->post("http://{$data['ip_address']}:{$data['api_port']}/api", [
-                'username' => $data['api_username'],
-                'password' => $data['api_password'],
-            ]);
-
-            if (!$response->successful()) {
-                throw new \Exception('Could not connect to router');
-            }
-
-            return Router::updateOrCreate(
-                ['id' => $router?->id],
-                $data
-            );
-        } catch (\Exception $e) {
-            Log::error('Failed to manage router: ' . $e->getMessage());
-            throw $e;
-        }
+        return app(RouterRegistration::class)->save($data, $router);
     }
 
     /**

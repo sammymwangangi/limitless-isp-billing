@@ -41,7 +41,11 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => env('APP_URL').'/storage',
+            // Serve tenant-scoped files through our subdomain-aware asset
+            // controller. A shared /storage symlink points at central storage
+            // and cannot see files under storage/tenant{id}; this relative URL
+            // also keeps Filament previews on-origin and avoids CORS.
+            'url' => env('PUBLIC_STORAGE_URL', '/tenant-assets'),
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

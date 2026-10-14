@@ -39,7 +39,7 @@
             <p class="text-sm text-slate-500 mb-4">Up to 50 active subscribers. Flat fee — predictable cost.</p>
             <a href="mailto:billing@limitless.co.ke?subject=Upgrade%20to%20Starter"
                class="block text-center rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold py-2 transition">
-                Upgrade to Starter
+                Request Starter by email
             </a>
         </div>
 
@@ -50,10 +50,14 @@
             <p class="text-sm text-slate-500 mb-4">Up to 500 subscribers. Scales as your business grows.</p>
             <a href="mailto:billing@limitless.co.ke?subject=Upgrade%20to%20Growth"
                class="block text-center rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold py-2 transition">
-                Upgrade to Growth
+                Request Growth by email
             </a>
         </div>
     </div>
+
+    <p class="text-sm text-slate-500 mb-4">
+        Plan upgrades are arranged by email. These buttons open your email app to contact billing.
+    </p>
 
     <p class="text-sm text-slate-400">
         Need help or a custom plan?

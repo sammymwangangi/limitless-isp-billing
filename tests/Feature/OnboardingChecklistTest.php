@@ -2,6 +2,7 @@
 
 use App\Models\Customer;
 use App\Models\Package;
+use App\Models\Router;
 use App\Services\Onboarding\OnboardingChecklist;
 use App\Services\Sms\SmsProviderFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,6 +64,13 @@ test('each step flips to complete as the tenant is configured', function () {
     ]);
     expect(stepMap(new OnboardingChecklist($tenant))[OnboardingChecklist::STEP_SUBSCRIBER])->toBeTrue();
 
+    // Saved payment credentials and customers cannot hide a missing router.
+    expect((new OnboardingChecklist($tenant))->isComplete())->toBeFalse();
+    Router::create(['name' => 'Lab', 'ip_address' => '192.0.2.1', 'nas_identifier' => 'lab',
+        'type' => 'pppoe', 'api_username' => 'test', 'api_password' => 'test']);
+    expect((new OnboardingChecklist($tenant))->isComplete())->toBeTrue();
+    // Optional SMS does not prevent required setup completion.
+    $tenant->setSmsProvider(null);
     expect((new OnboardingChecklist($tenant))->isComplete())->toBeTrue();
 
     $this->destroyTenant($tenant);

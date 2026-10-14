@@ -35,6 +35,8 @@ class RouterHealthService
     /** Classify a router's health from its status and the share of active devices. */
     public function deriveHealth(Router $router, int $total, int $online): string
     {
+        if ($router->status === 'pending') { return 'awaiting setup'; }
+
         if ($router->status === 'offline') {
             return 'down';
         }
@@ -70,7 +72,7 @@ class RouterHealthService
             }
 
             $router->update([
-                'status'          => $this->probe($router, $timeout) ? 'active' : 'offline',
+                'status'          => $this->probe($router, $timeout) ? 'active' : ($router->connection_verified_at ? 'offline' : 'pending'),
                 'last_checked_at' => now(),
             ]);
 
@@ -83,19 +85,6 @@ class RouterHealthService
     /** Is the router's API port reachable? */
     public function probe(Router $router, int $timeout = 2): bool
     {
-        if (empty($router->ip_address)) {
-            return false;
-        }
-
-        $port = (int) ($router->api_port ?: 8728);
-        $handle = @fsockopen($router->ip_address, $port, $errno, $errstr, $timeout);
-
-        if ($handle) {
-            fclose($handle);
-
-            return true;
-        }
-
-        return false;
+        return app(RouterApi::class)->verify($router);
     }
 }

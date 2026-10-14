@@ -10,11 +10,15 @@ class EditRouter extends EditRecord
 {
     protected static string $resource = RouterResource::class;
 
+    protected function handleRecordUpdate(\Illuminate\Database\Eloquent\Model $record, array $data): \Illuminate\Database\Eloquent\Model
+    {
+        return app(\App\Services\RouterRegistration::class)->save($data, $record);
+    }
+
     protected function getHeaderActions(): array
     {
         return [
             Actions\ViewAction::make(),
-            Actions\DeleteAction::make(),
         ];
     }
 

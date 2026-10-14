@@ -14,6 +14,7 @@ class SyncRadiusCredentials extends Command
 
     public function handle()
     {
+        \App\Services\Radius\RadiusIdentity::tenantId();
         $this->info('Syncing RADIUS credentials...');
         
         $activeSubscriptions = Subscription::where('status', 'active')
@@ -29,7 +30,7 @@ class SyncRadiusCredentials extends Command
             try {
                 // Update RADIUS database
                 DB::connection('radius')->table('radcheck')->updateOrInsert(
-                    ['username' => $customer->radius_username],
+                    ['username' => \App\Services\Radius\RadiusIdentity::username($customer->radius_username), 'attribute' => 'Cleartext-Password'],
                     [
                         'attribute' => 'Cleartext-Password',
                         'op' => ':=',
@@ -39,23 +40,23 @@ class SyncRadiusCredentials extends Command
 
                 DB::connection('radius')->table('radreply')->updateOrInsert(
                     [
-                        'username' => $customer->radius_username,
+                        'username' => \App\Services\Radius\RadiusIdentity::username($customer->radius_username),
                         'attribute' => 'WISPr-Bandwidth-Max-Up'
                     ],
                     [
                         'op' => ':=',
-                        'value' => $package->upload_speed * 1024 // Convert to Kbps
+                        'value' => $package->upload_speed * 1_000_000 // WISPr uses bits per second
                     ]
                 );
 
                 DB::connection('radius')->table('radreply')->updateOrInsert(
                     [
-                        'username' => $customer->radius_username,
+                        'username' => \App\Services\Radius\RadiusIdentity::username($customer->radius_username),
                         'attribute' => 'WISPr-Bandwidth-Max-Down'
                     ],
                     [
                         'op' => ':=',
-                        'value' => $package->download_speed * 1024 // Convert to Kbps
+                        'value' => $package->download_speed * 1_000_000 // WISPr uses bits per second
                     ]
                 );
 

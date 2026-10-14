@@ -22,13 +22,27 @@ class Router extends Model
         'location',
         'status', // active, maintenance, offline
         'last_checked_at',
+        'connection_verified_at',
+        'last_radius_seen_at',
     ];
 
     protected $casts = [
+        'api_password' => 'encrypted',
+        'connection_verified_at' => 'datetime',
+        'last_radius_seen_at' => 'datetime',
         'status' => 'string',
         'type' => 'string',
         'last_checked_at' => 'datetime',
     ];
+
+    protected $hidden = ['api_password'];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Router $router) {
+            $router->onboarding_id = (string) \Illuminate\Support\Str::uuid();
+        });
+    }
 
     public function ipPools(): HasMany
     {

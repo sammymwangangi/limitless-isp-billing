@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Pages;
 
+use App\Models\Tenant;
 use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
@@ -10,6 +11,8 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Tenant-scoped profile & branding: ISP name, logo, contact details, and a
@@ -38,12 +41,13 @@ class ProfileBranding extends Page
     public function mount(): void
     {
         $tenant = tenant();
+        $logo = $this->migrateLegacyLogo($tenant);
 
         $this->form->fill([
-            'name'        => $tenant->name,
-            'email'       => $tenant->email,
-            'phone'       => $tenant->phone,
-            'logo'        => $tenant->logo,
+            'name' => $tenant->name,
+            'email' => $tenant->email,
+            'phone' => $tenant->phone,
+            'logo' => $logo,
             'theme_color' => $tenant->theme_color,
         ]);
     }
@@ -75,8 +79,12 @@ class ProfileBranding extends Page
                         FileUpload::make('logo')
                             ->label('Logo')
                             ->image()
-                            ->directory('branding')
+                            ->disk('public')
+                            ->visibility('public')
+                            ->directory(fn (): string => 'branding/'.tenant('id'))
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                             ->maxSize(2048)
+                            ->helperText('JPG, PNG, or WebP up to 2 MB. Used in the admin panel and subscriber portal.')
                             ->imageEditor(),
                     ]),
             ])
@@ -93,15 +101,79 @@ class ProfileBranding extends Page
     public function save(): void
     {
         $data = $this->form->getState();
+        $tenant = tenant();
+        $previousLogo = $tenant->logo;
+        $logo = $data['logo'] ?? null;
 
-        tenant()->update([
-            'name'        => $data['name'],
-            'email'       => $data['email'] ?? null,
-            'phone'       => $data['phone'] ?? null,
-            'logo'        => $data['logo'] ?? null,
+        if (is_array($logo)) {
+            $logo = array_values($logo)[0] ?? null;
+        }
+
+        $tenant->update([
+            'name' => trim((string) $data['name']),
+            'email' => $data['email'] ?? null,
+            'phone' => $data['phone'] ?? null,
+            'logo' => is_string($logo) && $logo !== '' ? $logo : null,
             'theme_color' => $data['theme_color'] ?? null,
         ]);
 
-        Notification::make()->title('Branding saved')->success()->send();
+        $persisted = $tenant->fresh();
+        $tenantLogoDirectory = 'branding/'.$tenant->getTenantKey().'/';
+
+        if (
+            is_string($previousLogo)
+            && $previousLogo !== $persisted->logo
+            && Str::startsWith($previousLogo, $tenantLogoDirectory)
+        ) {
+            Storage::disk('public')->delete($previousLogo);
+        }
+
+        $this->form->fill([
+            'name' => $persisted->name,
+            'email' => $persisted->email,
+            'phone' => $persisted->phone,
+            'logo' => $persisted->logo,
+            'theme_color' => $persisted->theme_color,
+        ]);
+
+        Notification::make()
+            ->title('Branding saved')
+            ->body('Your logo and organisation details were verified in storage.')
+            ->success()
+            ->send();
+    }
+
+    protected function migrateLegacyLogo(Tenant $tenant): ?string
+    {
+        $logo = $tenant->logo;
+
+        if (! is_string($logo) || $logo === '') {
+            return null;
+        }
+
+        if (Storage::disk('public')->exists($logo)) {
+            return $logo;
+        }
+
+        if (! Storage::disk('local')->exists($logo)) {
+            return $logo;
+        }
+
+        $migratedLogo = 'branding/'.$tenant->getTenantKey().'/'.basename($logo);
+
+        Storage::disk('public')->put(
+            $migratedLogo,
+            Storage::disk('local')->get($logo),
+            ['visibility' => 'public'],
+        );
+
+        if (! Storage::disk('public')->exists($migratedLogo)) {
+            return $logo;
+        }
+
+        $tenant->update(['logo' => $migratedLogo]);
+        Storage::disk('local')->delete($logo);
+
+        return $migratedLogo;
     }
 }

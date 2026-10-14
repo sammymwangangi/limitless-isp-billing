@@ -1,0 +1,4 @@
+# Paste once in Safe Mode. These rules do not change the Hotspot login page.
+:if ([:len [/ip dns static find where name="miricho.limitless-isp-billing.test"]] = 0) do={ /ip dns static add name=miricho.limitless-isp-billing.test address=192.168.88.254 comment="Limitless lab portal DNS" }
+:if ([:len [/ip hotspot walled-garden ip find where comment="Limitless lab portal pre-login"]] = 0) do={ /ip hotspot walled-garden ip add server=limitless-hotspot action=accept protocol=tcp dst-address=192.168.88.254 dst-port=8080 comment="Limitless lab portal pre-login" }
+:if ([:len [/ip firewall filter find where comment="Limitless lab portal access"]] = 0) do={ /ip firewall filter add chain=forward action=accept in-interface=bridge-hotspot src-address=192.168.90.0/24 dst-address=192.168.88.254 protocol=tcp dst-port=8080 place-before=[find where comment="Limitless block private LAN access"] comment="Limitless lab portal access" }

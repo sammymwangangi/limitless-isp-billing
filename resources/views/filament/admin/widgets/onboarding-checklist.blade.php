@@ -1,7 +1,7 @@
 <x-filament-widgets::widget>
     <x-filament::section>
         <x-slot name="heading">Get your ISP up and running</x-slot>
-        <x-slot name="description">{{ $completedCount }} of {{ $totalCount }} steps complete ({{ $percentComplete }}%)</x-slot>
+        <x-slot name="description">{{ $completedCount }} of {{ $totalCount }} required setup steps saved ({{ $percentComplete }}%). Complete the connection and payment tests before serving customers.</x-slot>
 
         {{--
             Inline styles (with CSS-var + hex fallbacks) so the card renders correctly
@@ -40,7 +40,7 @@
 
                     <div style="flex-shrink:0;">
                         @if ($step['completed'])
-                            <x-filament::badge color="success">Done</x-filament::badge>
+                            <x-filament::badge color="success">Saved</x-filament::badge>
                         @elseif ($step['url'])
                             <x-filament::button tag="a" :href="$step['url']" size="sm">
                                 Set up
@@ -49,6 +49,9 @@
                     </div>
                 </div>
             @endforeach
+        </div>
+        <div style="margin-top:1rem;">
+            <x-filament::button tag="a" :href="$guideUrl">Open setup and testing guide</x-filament::button>
         </div>
     </x-filament::section>
 </x-filament-widgets::widget>

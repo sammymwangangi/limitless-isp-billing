@@ -32,8 +32,9 @@ class MacBindingService
         );
 
         $this->radius->setUser($mac, $mac, array_filter([
-            'WISPr-Bandwidth-Max-Up'   => $package?->upload_speed,
-            'WISPr-Bandwidth-Max-Down' => $package?->download_speed,
+            // Package speeds are Mbps; WISPr attributes require bits per second.
+            'WISPr-Bandwidth-Max-Up'   => $package?->upload_speed * 1_000_000,
+            'WISPr-Bandwidth-Max-Down' => $package?->download_speed * 1_000_000,
         ]));
 
         return $binding;

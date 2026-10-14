@@ -57,9 +57,37 @@ function radiusReactivationRun(Subscription $subscription): void
 function radcheckRows(string $username): \Illuminate\Support\Collection
 {
     return collect(
-        DB::connection('radius')->table('radcheck')->where('username', $username)->get()
+        DB::connection('radius')->table('radcheck')->where('username', \App\Services\Radius\RadiusIdentity::username($username))->get()
     );
 }
+
+test('activation succeeds without an optional SMS gateway', function () {
+    Http::fake();
+    ['tenant' => $tenant] = $this->createTenant('nosmsactivate');
+    tenancy()->initialize($tenant);
+    $customer = Customer::create([
+        'name' => 'Sandbox customer', 'email' => 'sandbox@example.test',
+        'phone' => '254700111333', 'address' => 'Lab', 'city' => 'Nairobi',
+        'radius_username' => 'sandbox-nosms', 'radius_password' => 'test-password',
+        'is_active' => true,
+    ]);
+    $package = Package::create([
+        'name' => 'Sandbox Wi-Fi', 'price' => 10, 'validity_days' => 1,
+        'upload_speed' => 2, 'download_speed' => 5,
+    ]);
+    $subscription = Subscription::create([
+        'customer_id' => $customer->id, 'package_id' => $package->id,
+        'status' => 'active', 'price' => 10, 'start_date' => now(),
+        'end_date' => now()->addDay(), 'next_billing_date' => now()->addDay(),
+    ]);
+    radiusReactivationRun($subscription);
+    expect($subscription->fresh()->custom_attributes['radius_provisioned_at'])->not->toBeEmpty()
+        ->and($subscription->fresh()->end_date->format('H:i:s'))->toBe($subscription->end_date->format('H:i:s'))
+        ->and(radcheckRows('sandbox-nosms')->firstWhere('attribute', 'Expiration')->value)->toBe((string) $subscription->end_date->timestamp)
+        ->and(radcheckRows('sandbox-nosms')->firstWhere('attribute', 'Cleartext-Password')->value)->toBe('test-password');
+    Http::assertNothingSent();
+    $this->destroyTenant($tenant);
+});
 
 // ---------------------------------------------------------------------------
 // The reactivation landmine: a renewal must lift the suspension block.
@@ -105,8 +133,8 @@ test('reactivating a suspended customer restores access and clears the RADIUS re
 
     // Simulate the state checkAndSuspendOverdueAccounts() leaves behind.
     DB::connection('radius')->table('radcheck')->insert([
-        ['username' => 'susp.user', 'attribute' => 'Cleartext-Password', 'op' => ':=', 'value' => 'oldpass'],
-        ['username' => 'susp.user', 'attribute' => 'Auth-Type', 'op' => ':=', 'value' => 'Reject'],
+        ['username' => \App\Services\Radius\RadiusIdentity::username('susp.user'), 'attribute' => 'Cleartext-Password', 'op' => ':=', 'value' => 'oldpass'],
+        ['username' => \App\Services\Radius\RadiusIdentity::username('susp.user'), 'attribute' => 'Auth-Type', 'op' => ':=', 'value' => 'Reject'],
     ]);
 
     radiusReactivationRun($subscription);
@@ -120,9 +148,9 @@ test('reactivating a suspended customer restores access and clears the RADIUS re
         ->and($rows->firstWhere('attribute', 'Cleartext-Password')->value)->toBe('newpass')
         // ...bandwidth was provisioned from the package...
         ->and(DB::connection('radius')->table('radreply')
-            ->where('username', 'susp.user')->where('attribute', 'WISPr-Bandwidth-Max-Up')->value('value'))->toBe('10')
+            ->where('username', \App\Services\Radius\RadiusIdentity::username('susp.user'))->where('attribute', 'WISPr-Bandwidth-Max-Up')->value('value'))->toBe('10000000')
         ->and(DB::connection('radius')->table('radreply')
-            ->where('username', 'susp.user')->where('attribute', 'WISPr-Bandwidth-Max-Down')->value('value'))->toBe('20')
+            ->where('username', \App\Services\Radius\RadiusIdentity::username('susp.user'))->where('attribute', 'WISPr-Bandwidth-Max-Down')->value('value'))->toBe('20000000')
         // ...and the customer record agrees with the now-active subscription.
         ->and((bool) $customer->fresh()->is_active)->toBeTrue();
 

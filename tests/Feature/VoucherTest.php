@@ -72,12 +72,18 @@ test('redeeming a voucher marks it used and provisions a RADIUS user', function 
 
     // RADIUS user was created for the code.
     $pw = DB::connection('radius')->table('radcheck')
-        ->where('username', $voucher->code)->where('attribute', 'Cleartext-Password')->value('value');
+        ->where('username', \App\Services\Radius\RadiusIdentity::username($voucher->code))->where('attribute', 'Cleartext-Password')->value('value');
     expect($pw)->toBe($voucher->code);
+    expect(DB::connection('radius')->table('radcheck')->where('username', \App\Services\Radius\RadiusIdentity::username($voucher->code))
+        ->where('attribute', 'Expiration')->value('value'))
+        ->toBe((string) $voucher->fresh()->used_at->addDay()->timestamp);
 
     $down = DB::connection('radius')->table('radreply')
-        ->where('username', $voucher->code)->where('attribute', 'WISPr-Bandwidth-Max-Down')->value('value');
-    expect($down)->toBe('5');
+        ->where('username', \App\Services\Radius\RadiusIdentity::username($voucher->code))->where('attribute', 'WISPr-Bandwidth-Max-Down')->value('value');
+    expect($down)->toBe('5000000');
+    $up = DB::connection('radius')->table('radreply')
+        ->where('username', \App\Services\Radius\RadiusIdentity::username($voucher->code))->where('attribute', 'WISPr-Bandwidth-Max-Up')->value('value');
+    expect($up)->toBe('2000000');
 
     $this->destroyTenant($tenant);
 });

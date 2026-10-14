@@ -5,10 +5,13 @@ namespace App\Services;
 use App\Events\SubscriptionActivated;
 use App\Exceptions\DarajaNotConfiguredException;
 use App\Models\Customer;
+use App\Models\Invoice;
 use App\Models\MpesaTransaction;
 use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Models\Transaction;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -85,11 +88,11 @@ class PaymentService
         }
 
         return $this->mpesa = [
-            'consumer_key'    => $creds['consumer_key'],
+            'consumer_key' => $creds['consumer_key'],
             'consumer_secret' => $creds['consumer_secret'],
-            'shortcode'       => $creds['shortcode'],
-            'passkey'         => $creds['passkey'],
-            'env'             => $creds['env'] ?? 'sandbox',
+            'shortcode' => $creds['shortcode'],
+            'passkey' => $creds['passkey'],
+            'env' => $creds['env'] ?? 'sandbox',
         ];
     }
 
@@ -116,7 +119,7 @@ class PaymentService
 
             $amount = $subscription->package->price;
             $phone = $this->formatPhoneNumber($subscription->customer->phone);
-            $reference = 'SUB' . $subscription->id;
+            $reference = 'SUB'.$subscription->id;
 
             // Get OAuth token
             $token = $this->getMpesaToken();
@@ -127,14 +130,14 @@ class PaymentService
 
             // Generate timestamp
             $timestamp = now()->format('YmdHis');
-            $password = base64_encode($mpesa['shortcode'] . $mpesa['passkey'] . $timestamp);
+            $password = base64_encode($mpesa['shortcode'].$mpesa['passkey'].$timestamp);
 
             // Prepare STK Push request
             $endpoint = $this->getMpesaEndpoint('stkpush');
-            Log::info('Sending STK Push request to: ' . $endpoint, [
-                'tenant'    => $this->tenant->id,
-                'phone'     => $phone,
-                'amount'    => $amount,
+            Log::info('Sending STK Push request to: '.$endpoint, [
+                'tenant' => $this->tenant->id,
+                'phone' => $phone,
+                'amount' => $amount,
                 'reference' => $reference,
             ]);
 
@@ -158,13 +161,15 @@ class PaymentService
                 $checkoutRequestId = $data['CheckoutRequestID'] ?? (string) Str::uuid();
 
                 // Create invoice record
-                $invoice = \App\Models\Invoice::create([
+                $invoice = Invoice::create([
                     'customer_id' => $subscription->customer_id,
                     'subscription_id' => $subscription->id,
-                    'invoice_number' => 'INV-' . now()->format('Ymd') . '-' . str_pad((string) $subscription->id, 4, '0', STR_PAD_LEFT),
+                    'invoice_number' => 'INV-'.now()->format('Ymd').'-'.str_pad((string) $subscription->id, 4, '0', STR_PAD_LEFT),
                     'amount' => $amount,
-                    'tax_amount' => $amount * 0.16, // 16% VAT
-                    'total_amount' => $amount * 1.16,
+                    // The package price is the amount presented to and charged
+                    // by M-Pesa; an invoice must not total more than its prompt.
+                    'tax_amount' => 0,
+                    'total_amount' => $amount,
                     'status' => 'pending',
                     'due_date' => now()->addDays(7),
                 ]);
@@ -182,7 +187,7 @@ class PaymentService
                 ]);
 
                 // Create transaction record
-                \App\Models\Transaction::create([
+                Transaction::create([
                     'customer_id' => $subscription->customer_id,
                     'subscription_id' => $subscription->id,
                     'type' => 'payment',
@@ -203,13 +208,15 @@ class PaymentService
                 return [
                     'success' => true,
                     'message' => 'Payment initiated successfully',
+                    'payment_id' => $payment->id,
+                    'checkout_request_id' => $checkoutRequestId,
                     'data' => $data,
                 ];
             }
 
             Log::error('M-Pesa STK Push failed', [
-                'tenant'       => $this->tenant->id,
-                'response'     => $response->json(),
+                'tenant' => $this->tenant->id,
+                'response' => $response->json(),
                 'subscription' => $subscription->id,
             ]);
 
@@ -220,10 +227,10 @@ class PaymentService
 
         } catch (DarajaNotConfiguredException $e) {
             // Configuration errors must surface — do not swallow them.
-            Log::warning('M-Pesa payment blocked: ' . $e->getMessage());
+            Log::warning('M-Pesa payment blocked: '.$e->getMessage());
             throw $e;
         } catch (\Exception $e) {
-            Log::error('Payment initiation failed: ' . $e->getMessage());
+            Log::error('Payment initiation failed: '.$e->getMessage());
 
             return [
                 'success' => false,
@@ -246,11 +253,11 @@ class PaymentService
             ['checkout_request_id' => $checkoutRequestId],
             [
                 'merchant_request_id' => $data['MerchantRequestID'] ?? null,
-                'tenant_id'           => $this->tenant->id,
-                'shortcode'           => $this->mpesa()['shortcode'],
-                'amount'              => $amount,
-                'phone'               => $phone,
-                'status'              => 'pending',
+                'tenant_id' => $this->tenant->id,
+                'shortcode' => $this->mpesa()['shortcode'],
+                'amount' => $amount,
+                'phone' => $phone,
+                'status' => 'pending',
             ]
         );
     }
@@ -264,11 +271,12 @@ class PaymentService
             $mpesa = $this->mpesa();
 
             Log::info('Getting M-Pesa token...', [
-                'tenant'   => $this->tenant->id,
+                'tenant' => $this->tenant->id,
                 'endpoint' => $this->getMpesaEndpoint('token'),
             ]);
 
             $response = Http::withBasicAuth($mpesa['consumer_key'], $mpesa['consumer_secret'])
+                ->connectTimeout(5)->timeout(20)
                 ->get($this->getMpesaEndpoint('token'));
 
             $data = $response->json();
@@ -281,7 +289,7 @@ class PaymentService
 
             return null;
         } catch (\Exception $e) {
-            Log::error('Failed to get M-Pesa token: ' . $e->getMessage());
+            Log::error('Failed to get M-Pesa token: '.$e->getMessage());
 
             return null;
         }
@@ -295,7 +303,7 @@ class PaymentService
         $phone = preg_replace('/[^0-9]/', '', $phone);
 
         if (Str::startsWith($phone, '0')) {
-            $phone = '254' . substr($phone, 1);
+            $phone = '254'.substr($phone, 1);
         } elseif (Str::startsWith($phone, '+')) {
             $phone = substr($phone, 1);
         }
@@ -319,7 +327,7 @@ class PaymentService
             'c2b_register' => '/mpesa/c2b/v1/registerurl',
         ];
 
-        return $baseUrl . $endpoints[$type];
+        return $baseUrl.$endpoints[$type];
     }
 
     /**
@@ -334,6 +342,20 @@ class PaymentService
         try {
             $mpesa = $this->mpesa();
 
+            if ((string) tenant('id') !== (string) $this->tenant->id) {
+                throw new \RuntimeException('Payment status requires the owning tenant context.');
+            }
+            $registry = MpesaTransaction::where('checkout_request_id', $payment->transaction_id)
+                ->where('tenant_id', $this->tenant->id)->first();
+            if (! $registry || (string) $registry->shortcode !== (string) $mpesa['shortcode']
+                || (float) $registry->amount !== (float) $payment->amount) {
+                throw new \RuntimeException('Payment does not match the tenant gateway registry.');
+            }
+            $payment->refresh();
+            if (in_array($payment->status, ['completed', 'failed'], true)) {
+                return ['success' => true, 'status' => $payment->status];
+            }
+
             $token = $this->getMpesaToken();
 
             if (! $token) {
@@ -341,9 +363,9 @@ class PaymentService
             }
 
             $timestamp = now()->format('YmdHis');
-            $password = base64_encode($mpesa['shortcode'] . $mpesa['passkey'] . $timestamp);
+            $password = base64_encode($mpesa['shortcode'].$mpesa['passkey'].$timestamp);
 
-            $response = Http::withToken($token)
+            $response = Http::withToken($token)->connectTimeout(5)->timeout(20)
                 ->post($this->getMpesaEndpoint('status'), [
                     'BusinessShortCode' => $mpesa['shortcode'],
                     'Password' => $password,
@@ -354,14 +376,39 @@ class PaymentService
             if ($response->successful()) {
                 $data = $response->json();
 
-                // Update payment status based on response
-                $resultCode = $data['ResultCode'] ?? null;
-                $status = (string) $resultCode === '0' ? 'completed' : 'failed';
+                // Only an explicit success may activate service. Missing fields,
+                // in-progress results and gateway errors remain pending for retry.
+                if (! is_array($data) || ! in_array($data['ResponseCode'] ?? null, [0, '0'], true)
+                    || ! in_array($data['ResultCode'] ?? null, [0, '0'], true)
+                    || (isset($data['CheckoutRequestID']) && $data['CheckoutRequestID'] !== $payment->transaction_id)) {
+                    return ['success' => false, 'status' => $payment->fresh()->status,
+                        'message' => 'Gateway has not confirmed successful payment'];
+                }
 
-                $payment->update([
-                    'status' => $status,
-                    'payment_details' => array_merge($payment->payment_details ?? [], ['status_check' => $data]),
-                ]);
+                // The callback locks this same row. A concurrent or late callback
+                // cannot activate twice, and query evidence is kept as query evidence.
+                $status = DB::transaction(function () use ($payment, $registry, $data) {
+                    $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+                    if ($locked->status !== 'pending') {
+                        return $locked->status;
+                    }
+                    if ($registry->fresh()->status !== 'pending') {
+                        throw new \RuntimeException('Conflicting central payment status requires review.');
+                    }
+                    $subscription = $locked->subscription()->lockForUpdate()->firstOrFail();
+                    $now = now();
+                    $locked->update(['status' => 'completed', 'processed_at' => $now,
+                        'payment_details' => array_merge($locked->payment_details ?? [], [
+                            'status_check' => $data, 'reconciled_at' => $now->toIso8601String(),
+                        ])]);
+                    $registry->update(['status' => 'completed', 'result_code' => 0]);
+                    $end = $now->copy()->addDays($subscription->package->validity_days);
+                    $subscription->update(['status' => 'active', 'start_date' => $now,
+                        'end_date' => $end, 'last_billing_date' => $now, 'next_billing_date' => $end]);
+                    DB::afterCommit(fn () => event(new SubscriptionActivated($subscription)));
+
+                    return 'completed';
+                });
 
                 return [
                     'success' => true,
@@ -376,7 +423,7 @@ class PaymentService
             ];
 
         } catch (\Exception $e) {
-            Log::error('Payment status check failed: ' . $e->getMessage());
+            Log::error('Payment status check failed: '.$e->getMessage());
 
             return [
                 'success' => false,
@@ -407,15 +454,15 @@ class PaymentService
         }
 
         $response = Http::withToken($token)->post($this->getMpesaEndpoint('c2b_register'), [
-            'ShortCode'       => $mpesa['shortcode'],
-            'ResponseType'    => 'Completed', // complete the payment even if validation times out
+            'ShortCode' => $mpesa['shortcode'],
+            'ResponseType' => 'Completed', // complete the payment even if validation times out
             'ConfirmationURL' => $confirmation,
-            'ValidationURL'   => $validation,
+            'ValidationURL' => $validation,
         ]);
 
         return [
             'success' => $response->successful(),
-            'data'    => $response->json(),
+            'data' => $response->json(),
         ];
     }
 
@@ -472,14 +519,14 @@ class PaymentService
             ->first();
 
         $payment = Payment::create([
-            'customer_id'     => $customer->id,
+            'customer_id' => $customer->id,
             'subscription_id' => $subscription?->id,
-            'amount'          => $amount,
-            'payment_method'  => 'mpesa_c2b',
-            'transaction_id'  => $transId,
-            'status'          => 'completed',
+            'amount' => $amount,
+            'payment_method' => 'mpesa_c2b',
+            'transaction_id' => $transId,
+            'status' => 'completed',
             'payment_details' => $data,
-            'processed_at'    => now(),
+            'processed_at' => now(),
         ]);
 
         // Activate/renew when the payment covers a subscription awaiting payment.
@@ -492,9 +539,9 @@ class PaymentService
             $validityDays = $subscription->package->validity_days;
 
             $subscription->update([
-                'status'            => 'active',
-                'start_date'        => now(),
-                'end_date'          => now()->addDays($validityDays),
+                'status' => 'active',
+                'start_date' => now(),
+                'end_date' => now()->addDays($validityDays),
                 'last_billing_date' => now(),
                 'next_billing_date' => now()->addDays($validityDays),
             ]);
@@ -527,7 +574,7 @@ class PaymentService
 
         $msisdn = $this->formatPhoneNumber((string) ($data['MSISDN'] ?? ''));
         if ($msisdn !== '') {
-            $local = '0' . substr($msisdn, 3); // 2547XXXXXXXX -> 07XXXXXXXX
+            $local = '0'.substr($msisdn, 3); // 2547XXXXXXXX -> 07XXXXXXXX
 
             return Customer::where('phone', $msisdn)
                 ->orWhere('phone', $local)

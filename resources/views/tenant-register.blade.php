@@ -88,7 +88,7 @@
                             placeholder="fastnet"
                             class="flex-1 px-4 py-2.5 text-slate-900 placeholder-slate-400 outline-none"
                         >
-                        <span class="flex items-center px-4 bg-slate-100 text-slate-500 text-sm border-l border-slate-300 whitespace-nowrap">.limitless.co.ke</span>
+                        <span class="flex items-center px-4 bg-slate-100 text-slate-500 text-sm border-l border-slate-300 whitespace-nowrap">.{{ config('platform.domain') }}</span>
                     </div>
                     <p id="slug-preview" class="mt-1 text-xs text-violet-600 hidden">
                         Your dashboard: <strong id="slug-url"></strong>
@@ -156,7 +156,7 @@
 
             <p class="mt-6 text-center text-sm text-slate-500">
                 Already have an account?
-                <a href="#" class="text-violet-600 hover:underline">Sign in</a>
+                <a href="{{ route('workspace.login', [], false) }}" class="text-violet-600 hover:underline">Sign in</a>
             </p>
         </div>
     </div>
@@ -187,7 +187,7 @@
 
     function updatePreview(slug) {
         if (slug) {
-            slugUrl.textContent = slug + '.limitless.co.ke/admin';
+            slugUrl.textContent = slug + '.' + @js(config('platform.domain')) + '/admin/getting-started';
             slugPreview.classList.remove('hidden');
         } else {
             slugPreview.classList.add('hidden');

@@ -40,6 +40,7 @@ class RadiusProvisioner
      */
     public function setUser(string $username, string $password, array $reply = []): bool
     {
+        $username = RadiusIdentity::username($username);
         if (! $this->db) {
             return false;
         }
@@ -62,6 +63,7 @@ class RadiusProvisioner
     /** Remove a RADIUS user entirely (both check and reply rows). */
     public function removeUser(string $username): bool
     {
+        $username = RadiusIdentity::username($username);
         if (! $this->db) {
             return false;
         }
