@@ -8,7 +8,14 @@
         <p><strong>Hotspot:</strong> customers join your Wi-Fi and sign in or buy a package.</p>
         <p><strong>PPPoE:</strong> a customer's home router connects using the access username and password you supply.</p>
         <p style="margin-top:0.75rem;">Register your MikroTik under Routers. Add customer equipment, such as a home router, under Devices and link it to the customer and MikroTik.</p>
-        <p style="margin-top:0.75rem;">Saving a router does not establish a connection. For a hosted installation, arrange the secure router connection with your installer or support before continuing. A local address such as 192.168.88.1 alone will not connect your router to the hosted service.</p>
+        <p style="margin-top:0.75rem;"><strong>You need a static public IP</strong> on the MikroTik's internet connection. A dynamic or shared (CGNAT) address will not work. Ask your upstream provider if you are unsure.</p>
+        <ol style="list-style:decimal;padding-left:1.5rem;display:grid;gap:0.5rem;margin-top:0.75rem;">
+            <li>Register your MikroTik under Routers, then copy its <strong>Registration reference</strong> from the router list.</li>
+            <li>Send support the registration reference, the router's static public IP, and its model and RouterOS version.</li>
+            <li>Support sends you a certificate file and a setup script by a secure channel. Upload both through WinBox Files and run the script. It adds secure monitoring and points RADIUS at {{ $radiusAddress ? $radiusAddress.' (UDP 1812/1813)' : 'the FastNet RADIUS server' }}. It does not change your WAN or existing customers.</li>
+            <li>Click <strong>Test connection</strong> on the router once support confirms your router is approved.</li>
+        </ol>
+        <p style="margin-top:0.75rem;">Then turn on RADIUS for your service. For <strong>PPPoE</strong>, run <code>/ppp aaa set use-radius=yes accounting=yes interim-update=5m</code>. For <strong>Hotspot</strong>, set <code>use-radius=yes radius-accounting=yes</code> on your hotspot profile and add <code>{{ $portalHost }}</code> to the walled garden so customers can reach your sign-in page. Customers log in with the username and password shown here.</p>
         <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:1rem;">
             <x-filament::button tag="a" :href="$links['routers']">Register router</x-filament::button>
             <x-filament::button tag="a" :href="$links['devices']" color="gray">Customer devices</x-filament::button>

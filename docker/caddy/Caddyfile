@@ -1,0 +1,42 @@
+{
+	email {$ACME_EMAIL}
+
+	# ISP subdomains get certificates on first visit, but only for hosts the
+	# app confirms it serves (central domain, www, or a registered tenant).
+	on_demand_tls {
+		ask http://app:8080/_internal/tls-ask
+	}
+}
+
+(app) {
+	encode zstd gzip
+
+	# Internal-only endpoints.
+	@internal path /_internal/*
+	respond @internal 404
+
+	reverse_proxy app:8080
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+{$CENTRAL_DOMAIN} {
+	import app
+}
+
+www.{$CENTRAL_DOMAIN} {
+	redir https://{$CENTRAL_DOMAIN}{uri} permanent
+}
+
+# ISP tenants (<slug>.{$CENTRAL_DOMAIN}): any other HTTPS host, vetted by the ask endpoint.
+https:// {
+	tls {
+		on_demand
+	}
+	import app
+}

@@ -16,7 +16,7 @@ RUN npm run build
 FROM php:8.5-fpm-bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        nginx supervisor gettext-base git unzip \
+        nginx supervisor gettext-base git unzip curl \
         libzip-dev libpng-dev libonig-dev libxml2-dev libicu-dev \
         default-mysql-client \
     && rm -rf /var/lib/apt/lists/*

@@ -22,6 +22,6 @@ class GettingStarted extends Page
             'routers' => RouterResource::getUrl(), 'devices' => DeviceResource::getUrl(),
             'packages' => PackageResource::getUrl(), 'customers' => CustomerResource::getUrl(),
             'payments' => PaymentMethodSettings::getUrl(), 'portal' => CaptivePortalSettings::getUrl(),
-        ]];
+        ], 'radiusAddress' => config('platform.radius_address'), 'portalHost' => tenant('id').'.'.config('platform.domain')];
     }
 }
