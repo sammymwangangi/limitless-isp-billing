@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign in — Fastnet ISP Billing</title>
-    <link rel="stylesheet" href="{{ asset('css/fastnet-landing.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/fastnet-landing.css') }}?v={{ filemtime(public_path('css/fastnet-landing.css')) }}">
     <style>
         body { background: #f2f7fb; }
         .login-card { max-width: 490px; margin: 70px auto; padding: 36px; background: white; border: 1px solid var(--line); border-radius: 12px; }

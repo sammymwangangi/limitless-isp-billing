@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="{{ asset('brand/fastnet-mark.png') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/fastnet-landing.css') }}"><script src="{{ asset('js/fastnet-landing.js') }}" defer></script>
+<link rel="stylesheet" href="{{ asset('css/fastnet-landing.css') }}?v={{ filemtime(public_path('css/fastnet-landing.css')) }}"><script src="{{ asset('js/fastnet-landing.js') }}?v={{ filemtime(public_path('js/fastnet-landing.js')) }}" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
