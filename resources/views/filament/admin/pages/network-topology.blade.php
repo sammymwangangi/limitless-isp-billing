@@ -1,226 +1,114 @@
 <x-filament-panels::page>
-    <div class="filament-page-content">
+    @assets
+        @vite('resources/css/network-topology.css')
+    @endassets
+
+    <div wire:poll.10s="poll">
+        @if ($topologyError)
+            <div class="nt-alert" role="alert">{{ $topologyError }}</div>
+        @endif
+
         <div
-            class="space-y-6"
+            class="nt-page"
+            x-load
+            x-load-src="{{ \Illuminate\Support\Facades\Vite::asset('resources/js/network-topology.js') }}"
             x-data="networkTopology(@js($this->topologyData()))"
-            x-init="renderTopology()"
             @topology-updated.window="updateTopology($event.detail.topology)"
-            wire:poll.10s="poll"
-            wire:loading.class="opacity-50"
+            wire:ignore
         >
-            <template x-if="!topology.nodes || !topology.nodes.length">
-                <div class="p-4 text-center text-gray-500">
-                    Loading network topology data...
-                </div>
-            </template>
+            <div class="nt-summary" aria-label="Network statistics">
+                <article class="nt-stat">
+                    <div class="nt-stat-label">Total devices</div>
+                    <div class="nt-stat-value" x-text="topology.stats.total_devices ?? 0">{{ data_get($this->topologyData(), 'stats.total_devices', 0) }}</div>
+                    <div class="nt-stat-note"><span class="nt-dot nt-dot-active"></span><span x-text="`${topology.stats.active_devices ?? 0} active`"></span></div>
+                </article>
+                <article class="nt-stat">
+                    <div class="nt-stat-label">Total routers</div>
+                    <div class="nt-stat-value" x-text="topology.stats.total_routers ?? 0">{{ data_get($this->topologyData(), 'stats.total_routers', 0) }}</div>
+                    <div class="nt-stat-note">Network gateways</div>
+                </article>
+                <article class="nt-stat">
+                    <div class="nt-stat-label">Total bandwidth</div>
+                    <div class="nt-stat-value"><span x-text="Number(topology.stats.bandwidth?.total ?? 0).toFixed(2)"></span><small x-text="topology.stats.bandwidth?.unit ?? 'Mbps'"></small></div>
+                    <div class="nt-stat-note">Combined traffic</div>
+                </article>
+                <article class="nt-stat">
+                    <div class="nt-stat-label">Average latency</div>
+                    <div class="nt-stat-value"><span x-text="Number(topology.stats.latency?.average ?? 0).toFixed(1)"></span><small x-text="topology.stats.latency?.unit ?? 'ms'"></small></div>
+                    <div class="nt-stat-note">Across reporting devices</div>
+                </article>
+                <article class="nt-stat">
+                    <div class="nt-stat-label">IP utilization</div>
+                    <div class="nt-stat-value"><span x-text="topology.stats.ip_utilization?.used ?? 0"></span><small x-text="`/ ${topology.stats.ip_utilization?.total ?? 0}`"></small></div>
+                    <div class="nt-stat-note" x-text="`${ipUtilization.toFixed(1)}% used`"></div>
+                    <div class="nt-progress" role="progressbar" aria-label="IP utilization" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="ipUtilization"><span :style="{ width: `${ipUtilization}%` }"></span></div>
+                </article>
+            </div>
 
-            <template x-if="topology.nodes && topology.nodes.length">
-                <div class="space-y-6">
-                    <div class="grid grid-cols-5 gap-4">
-                        <div class="rounded-lg bg-white p-4 shadow dark:bg-gray-800">
-                            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Devices</div>
-                            <div class="mt-1 text-2xl font-semibold" x-text="topology.stats?.total_devices || 0"></div>
-                            <div class="text-xs text-gray-500">
-                                <span x-text="topology.stats?.active_devices || 0"></span> Active
-                            </div>
-                        </div>
-
-                        <div class="rounded-lg bg-white p-4 shadow dark:bg-gray-800">
-                            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Routers</div>
-                            <div class="mt-1 text-2xl font-semibold" x-text="topology.stats?.total_routers || 0"></div>
-                        </div>
-
-                        <div class="rounded-lg bg-white p-4 shadow dark:bg-gray-800">
-                            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Bandwidth</div>
-                            <div class="mt-1 text-2xl font-semibold">
-                                <span x-text="Number(topology.stats?.bandwidth?.total || 0).toFixed(2)"></span>
-                                <span x-text="topology.stats?.bandwidth?.unit || 'Mbps'"></span>
-                            </div>
-                        </div>
-
-                        <div class="rounded-lg bg-white p-4 shadow dark:bg-gray-800">
-                            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Average Latency</div>
-                            <div class="mt-1 text-2xl font-semibold">
-                                <span x-text="Number(topology.stats?.latency?.average || 0).toFixed(1)"></span>
-                                <span x-text="topology.stats?.latency?.unit || 'ms'"></span>
-                            </div>
-                        </div>
-
-                        <div class="rounded-lg bg-white p-4 shadow dark:bg-gray-800">
-                            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">IP Utilization</div>
-                            <div class="mt-1 text-2xl font-semibold">
-                                <span x-text="topology.stats?.ip_utilization?.used || 0"></span>/<span x-text="topology.stats?.ip_utilization?.total || 0"></span>
-                            </div>
-                            <div class="text-xs text-gray-500">
-                                <span x-text="((topology.stats?.ip_utilization?.used || 0) / Math.max(1, topology.stats?.ip_utilization?.total || 1) * 100).toFixed(1)"></span>% Used
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="rounded-lg bg-white p-4 shadow dark:bg-gray-800" style="height: 800px;">
-                        <div id="network-topology" class="h-full w-full"></div>
-                    </div>
-
-                    <div class="rounded-lg bg-white p-4 shadow dark:bg-gray-800">
-                        <div class="mb-4 text-lg font-medium">Connected Devices</div>
-                        <div class="overflow-x-auto">
-                            @php
-                                $nodes = collect(data_get($this->topologyData(), 'nodes', []))
-                                    ->reject(fn ($node) => in_array(data_get($node, 'type'), ['router', 'ip_pool']));
-                            @endphp
-
-                            @if($nodes->isEmpty())
-                                <div class="p-4 text-center text-gray-500">
-                                    No devices found in the network topology.
-                                </div>
-                            @else
-                                <table class="w-full table-auto">
-                                    <thead>
-                                        <tr class="text-left text-sm font-medium text-gray-500 dark:text-gray-400">
-                                            <th class="px-4 py-2">Device</th>
-                                            <th class="px-4 py-2">Type</th>
-                                            <th class="px-4 py-2">IP Address</th>
-                                            <th class="px-4 py-2">Status</th>
-                                            <th class="px-4 py-2">Signal</th>
-                                            <th class="px-4 py-2">Bandwidth</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($nodes as $node)
-                                            <tr class="border-b text-sm dark:border-gray-700">
-                                                <td class="px-4 py-2">{{ data_get($node, 'label', 'Unknown') }}</td>
-                                                <td class="px-4 py-2">{{ ucfirst(data_get($node, 'type', 'unknown')) }}</td>
-                                                <td class="px-4 py-2">{{ data_get($node, 'data.ip_address', '-') }}</td>
-                                                <td class="px-4 py-2">
-                                                    <span @class([
-                                                        'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
-                                                        'bg-green-100 text-green-800' => data_get($node, 'status') === 'active',
-                                                        'bg-yellow-100 text-yellow-800' => data_get($node, 'status') === 'warning',
-                                                        'bg-gray-100 text-gray-800' => !in_array(data_get($node, 'status'), ['active', 'warning', 'error']),
-                                                        'bg-red-100 text-red-800' => data_get($node, 'status') === 'error',
-                                                    ])>
-                                                        {{ ucfirst(data_get($node, 'status', 'unknown')) }}
-                                                    </span>
-                                                </td>
-                                                <td class="px-4 py-2">{{ data_get($node, 'data.signal_strength', '-') }}</td>
-                                                <td class="px-4 py-2">
-                                                    @if($bandwidth = data_get($node, 'data.bandwidth_usage'))
-                                                        {{ number_format($bandwidth / 1024 / 1024, 2) }} Mbps
-                                                    @else
-                                                        -
-                                                    @endif
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            @endif
-                        </div>
+            <section class="nt-panel" aria-labelledby="nt-map-heading">
+                <div class="nt-panel-header">
+                    <div><h2 id="nt-map-heading">Network map</h2><p>Explore connections between routers, IP pools and customer devices.</p></div>
+                    <div class="nt-refresh">
+                        <span x-text="updatedAt ? `Updated ${updatedAt}` : 'Auto-refresh every 10s'"></span>
+                        <x-filament::button size="sm" color="gray" icon="heroicon-o-arrow-path" wire:click="poll" wire:loading.attr="disabled" wire:target="poll">Refresh</x-filament::button>
                     </div>
                 </div>
-            </template>
+                <div class="nt-map-toolbar">
+                    <div class="nt-legend" aria-label="Map legend">
+                        <span><i class="nt-dot nt-dot-router"></i>Router</span><span><i class="nt-dot nt-dot-pool"></i>IP pool</span><span><i class="nt-dot nt-dot-active"></i>Active device</span><span><i class="nt-dot nt-dot-inactive"></i>Inactive device</span>
+                    </div>
+                    <label class="nt-label-toggle"><input type="checkbox" x-model="showLabels" @change="updateLabels()"> Show all labels</label>
+                </div>
+                <div class="nt-map" x-ref="map">
+                    <div class="nt-empty" x-show="!topology.nodes.length">
+                        <x-filament::icon icon="heroicon-o-globe-alt" class="nt-empty-icon" />
+                        <h3>No network devices yet</h3><p>Add a router and assign devices or IP pools to see their connections here.</p>
+                    </div>
+                    <div class="nt-graph" x-ref="graph" x-show="topology.nodes.length" aria-label="Interactive network topology"></div>
+                    <div class="nt-map-controls" x-cloak x-show="topology.nodes.length" aria-label="Map controls">
+                        <button type="button" @click="zoomBy(1.3)" aria-label="Zoom in" title="Zoom in"><x-filament::icon icon="heroicon-o-plus" /></button>
+                        <button type="button" @click="zoomBy(1 / 1.3)" aria-label="Zoom out" title="Zoom out"><x-filament::icon icon="heroicon-o-minus" /></button>
+                        <button type="button" @click="fitGraph()" aria-label="Fit network to view" title="Fit to view"><x-filament::icon icon="heroicon-o-arrows-pointing-out" /></button>
+                    </div>
+                    <div class="nt-map-hint" x-cloak x-show="topology.nodes.length">Scroll to zoom · Drag to move · Select a node for details</div>
+                    <div class="nt-selection" x-cloak x-show="selectedNode" aria-live="polite">
+                        <div><strong x-text="selectedNode?.label"></strong><span x-text="[typeLabel(selectedNode?.type), selectedNode?.data?.ip_address ?? selectedNode?.data?.ip ?? selectedNode?.data?.network, selectedNode?.status].filter(Boolean).join(' · ')"></span></div>
+                        <button type="button" @click="selectNode(null)" aria-label="Close node details"><x-filament::icon icon="heroicon-o-x-mark" /></button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="nt-panel" aria-labelledby="nt-devices-heading">
+                <div class="nt-panel-header">
+                    <div><h2 id="nt-devices-heading">Connected devices <span class="nt-count" x-text="devices.length"></span></h2><p>Customer equipment assigned to your routers.</p></div>
+                    <div class="nt-filters">
+                        <div class="nt-search"><x-filament::icon icon="heroicon-o-magnifying-glass" /><input type="search" x-model.debounce.200ms="search" @input="page = 1" placeholder="Search device or IP…" aria-label="Search devices"></div>
+                        <select x-model="statusFilter" @change="page = 1" aria-label="Filter devices by status">
+                            <option value="">All statuses</option>
+                            <template x-for="status in statuses" :key="status"><option :value="status" x-text="statusLabel(status)"></option></template>
+                        </select>
+                    </div>
+                </div>
+                <div class="nt-table-scroll">
+                    <table class="nt-table">
+                        <thead><tr><th scope="col">Device</th><th scope="col">Type</th><th scope="col">IP address</th><th scope="col">Status</th><th scope="col">Signal</th><th scope="col">Bandwidth</th></tr></thead>
+                        <tbody>
+                            <template x-for="device in paginatedDevices" :key="device.id">
+                                <tr>
+                                    <td class="nt-device-name" x-text="device.label || 'Unknown device'"></td><td x-text="typeLabel(device.type)"></td><td class="nt-ip" x-text="device.data?.ip_address || '—'"></td>
+                                    <td><span class="nt-badge" :data-status="device.status"><i class="nt-dot"></i><span x-text="statusLabel(device.status)"></span></span></td>
+                                    <td x-text="device.data?.signal_strength == null ? '—' : `${device.data.signal_strength} dBm`"></td><td x-text="formatBandwidth(device.data?.bandwidth_usage)"></td>
+                                </tr>
+                            </template>
+                            <tr x-show="!filteredDevices.length"><td colspan="6" class="nt-table-empty" x-text="devices.length ? 'No devices match your search or status filter.' : 'No devices are assigned to a router yet.'"></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="nt-pagination">
+                    <span aria-live="polite" x-text="filteredDevices.length ? `Showing ${(currentPage - 1) * pageSize + 1}–${Math.min(currentPage * pageSize, filteredDevices.length)} of ${filteredDevices.length} devices` : '0 devices'"></span>
+                    <div><button type="button" @click="page = currentPage - 1" :disabled="currentPage <= 1">Previous</button><span x-text="`Page ${currentPage} of ${totalPages}`"></span><button type="button" @click="page = currentPage + 1" :disabled="currentPage >= totalPages">Next</button></div>
+                </div>
+            </section>
         </div>
     </div>
-
-    @push('scripts')
-        <script src="https://d3js.org/d3.v7.min.js"></script>
-        <script>
-            document.addEventListener('alpine:init', () => {
-                Alpine.data('networkTopology', (initialTopology) => ({
-                    topology: initialTopology || { nodes: [], links: [], stats: {} },
-                    simulation: null,
-
-                    updateTopology(newData) {
-                        this.topology = newData || { nodes: [], links: [], stats: {} };
-                        this.$nextTick(() => this.renderTopology());
-                    },
-
-                    renderTopology() {
-                        const container = document.getElementById('network-topology');
-
-                        if (!container) return;
-
-                        if (!this.topology?.nodes?.length || !this.topology?.links?.length) {
-                            container.innerHTML = '<div class="flex items-center justify-center h-full"><div class="text-lg text-gray-500">No network topology data available</div></div>';
-                            return;
-                        }
-
-                        if (this.simulation) {
-                            this.simulation.stop();
-                        }
-
-                        container.innerHTML = '';
-
-                        const width = container.clientWidth || 800;
-                        const height = container.clientHeight || 600;
-
-                        const svg = d3.select(container)
-                            .append('svg')
-                            .attr('width', width)
-                            .attr('height', height);
-
-                        this.simulation = d3.forceSimulation(this.topology.nodes)
-                            .force('link', d3.forceLink(this.topology.links).id(d => d.id))
-                            .force('charge', d3.forceManyBody().strength(-400))
-                            .force('center', d3.forceCenter(width / 2, height / 2));
-
-                        const link = svg.append('g')
-                            .selectAll('line')
-                            .data(this.topology.links)
-                            .join('line')
-                            .attr('stroke', '#999')
-                            .attr('stroke-opacity', 0.6)
-                            .attr('stroke-width', d => Math.sqrt(d.value || 1));
-
-                        const node = svg.append('g')
-                            .selectAll('g')
-                            .data(this.topology.nodes)
-                            .join('g')
-                            .call(d3.drag()
-                                .on('start', (event) => {
-                                    if (!event.active) this.simulation.alphaTarget(0.3).restart();
-                                    event.subject.fx = event.subject.x;
-                                    event.subject.fy = event.subject.y;
-                                })
-                                .on('drag', (event) => {
-                                    event.subject.fx = event.x;
-                                    event.subject.fy = event.y;
-                                })
-                                .on('end', (event) => {
-                                    if (!event.active) this.simulation.alphaTarget(0);
-                                    event.subject.fx = null;
-                                    event.subject.fy = null;
-                                }));
-
-                        node.append('circle')
-                            .attr('r', 10)
-                            .attr('fill', d => {
-                                switch (d.type) {
-                                    case 'router': return '#4f46e5';
-                                    case 'ip_pool': return '#0891b2';
-                                    default: return d.status === 'active' ? '#059669' : '#dc2626';
-                                }
-                            });
-
-                        node.append('text')
-                            .text(d => d.label || d.id || 'Unknown')
-                            .attr('x', 12)
-                            .attr('y', 3)
-                            .style('font-size', '12px')
-                            .style('fill', '#374151');
-
-                        this.simulation.on('tick', () => {
-                            link
-                                .attr('x1', d => d.source.x)
-                                .attr('y1', d => d.source.y)
-                                .attr('x2', d => d.target.x)
-                                .attr('y2', d => d.target.y);
-
-                            node.attr('transform', d => `translate(${d.x},${d.y})`);
-                        });
-                    }
-                }));
-            });
-        </script>
-    @endpush
 </x-filament-panels::page>
